@@ -24,6 +24,7 @@ docfit = "docfit.app.cli:main"
 
 [dependency-groups]
 dev = [
+  "inspect-ai==0.3.292",
   "mypy>=1.17,<2",
   "pytest>=8.4,<10",
   "ruff>=0.12,<1",

@@ -41,6 +41,8 @@
 - 模板提取的架构、合同、Harness loop、三工具面、Subagent closure、发布交接和可观测性已有确定性模块 proof。
 - 模板提取已具备单元阶段 checkpoint 的最小分阶段运行与恢复入口：
   `prepare-template --until unit-boundary`、`--from unit-boundary`、`--resume-proof`。
+- Inspect AI 开发任务可独立运行 `unit-boundary` 与 `post-unit`，并在 Inspect View 中查看
+  这两阶段的运行结果及已有 CLI trace。操作见[模板提取阶段调试](evals/template-extraction/stage-replay.md)。
 - 模板提取 static Eval 已可比较完成后的 Actual 模板产物与 Gold 模板产物。
 - 用户内容提取已有 accepted 学生内容基线对应的 Gold 和 Eval 路径。
 - Fill Contract v2 和 Style Contract Set 是模板提取与 final word 生成之间的共享 handoff。
