@@ -905,7 +905,7 @@ def test_unit_boundary_checkpoint_payload_names_checkpoint_stage(tmp_path: Path)
 
     checkpoint = _unit_boundary_checkpoint_payload(
         prepared=prepared,
-        backend=type("Backend", (), {"name": "test"})(),
+        backend_name="test",
         structured_output={
             "summary": "Accepted one synthetic top-level unit.",
             "units": _unit_checkpoint(prepared)["units"],

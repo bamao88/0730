@@ -110,7 +110,7 @@ def test_boundary_interruption_keeps_rejected_response_and_pending_request(tmp_p
     prepared = _prepared(tmp_path)
     checkpoint_path = tmp_path / "work/.docfit/unit-boundary-checkpoint.json"
     checkpoint_path.unlink()
-    proposal = {"status": "needs_input", "needs_input": ["Missing school evidence"]}
+    proposal = {"status": "complete", "units": []}
     prompts = []
     _client(monkeypatch, [proposal], prompts, interrupted=True)
     with pytest.raises(asyncio.CancelledError):
@@ -120,6 +120,33 @@ def test_boundary_interruption_keeps_rejected_response_and_pending_request(tmp_p
     assert events[1]["data"]["structured_output"] == proposal
     assert events[-2]["data"]["prompt"] == prompts[-1]
     assert not (tmp_path / "work/.docfit/unit-boundary-checkpoint.json").exists()
+
+
+def test_boundary_missing_evidence_stops_without_retry_or_checkpoint(tmp_path, monkeypatch):
+    prepared = _prepared(tmp_path)
+    checkpoint = tmp_path / "work/.docfit/unit-boundary-checkpoint.json"
+    checkpoint.unlink()
+    missing_evidence = "The school instructions defining the extent of the annex."
+    proposal = {
+        "status": "needs_input",
+        "summary": "The boundary depends on the school instructions.",
+        "needs_input": [missing_evidence],
+    }
+    prompts = []
+    _client(monkeypatch, [proposal], prompts)
+
+    with pytest.raises(ToolFailure, match=missing_evidence) as caught:
+        asyncio.run(_run_unit_boundary_checkpoint(prepared, _backend(), tmp_path / "cfg"))
+
+    assert caught.value.status == "needs_input"
+    assert caught.value.code == "unit_boundary_agent_needs_input"
+    assert caught.value.origin == "agent" and not caught.value.retryable
+    assert len(prompts) == 1
+    assert not checkpoint.exists()
+    events = _events(tmp_path)
+    assert [event["kind"] for event in events] == ["request", "response", "review_failed", "failed"]
+    assert events[1]["data"]["structured_output"] == proposal
+    assert events[2]["data"]["failure"]["code"] == caught.value.code
 
 
 def test_boundary_host_failure_keeps_proposal_and_failed_review(tmp_path, monkeypatch):

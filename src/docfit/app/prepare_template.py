@@ -3594,7 +3594,21 @@ def _unit_boundary_feedback(
     prepared: PreparedTemplateTask,
     structured_output: JsonObject,
 ) -> JsonObject | None:
-    if structured_output.get("status") != "complete":
+    status = structured_output.get("status")
+    missing_evidence = structured_output.get("needs_input")
+    if (
+        status == "needs_input"
+        and isinstance(missing_evidence, list)
+        and missing_evidence
+        and all(isinstance(item, str) and item.strip() for item in missing_evidence)
+    ):
+        raise _failure(
+            "unit_boundary_agent_needs_input",
+            "Unit boundary judgment is waiting for additional school evidence.\n"
+            + "\n".join(missing_evidence),
+            origin="agent",
+        )
+    if status != "complete":
         return mechanical_feedback(
             feedback_type="unit_coverage",
             code="unit_checkpoint_incomplete",
@@ -3643,7 +3657,7 @@ def _unit_boundary_feedback(
 def _unit_boundary_checkpoint_payload(
     *,
     prepared: PreparedTemplateTask,
-    backend: AgentBackend,
+    backend_name: str,
     structured_output: JsonObject,
     tool_uses: tuple[str, ...],
     skills_loaded: tuple[str, ...],
@@ -3681,7 +3695,7 @@ def _unit_boundary_checkpoint_payload(
         "resolved_units": resolved_units,
         "resolved_body_units": resolved_body_units,
         "auxiliary_scopes": auxiliary_scopes,
-        "backend": backend.name,
+        "backend": backend_name,
         "session_id": session_id,
         "tool_uses": list(tool_uses),
         "skills_loaded": list(skills_loaded),
@@ -4048,7 +4062,7 @@ async def _run_unit_boundary_checkpoint_impl(
                 if feedback is None:
                     checkpoint = _unit_boundary_checkpoint_payload(
                         prepared=prepared,
-                        backend=backend,
+                        backend_name=backend.name,
                         structured_output=result.structured_output,
                         tool_uses=tuple(tool_uses),
                         skills_loaded=tuple(dict.fromkeys(skills_loaded)),

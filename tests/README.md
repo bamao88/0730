@@ -48,7 +48,7 @@ apply/生成和发布验收是不同层；上一层 proof 没闭合时，不继�
 | 目的 | 回答的问题 | 入口 | Gold 使用 |
 | --- | --- | --- | --- |
 | 流程验证 / 生成测试 | `prepare-template` 是否能在当前输入上走通并发布产物，失败时暴露 Agent、Harness、Tool、App 哪一层要修 | `uv run docfit prepare-template ...` | 不读取 Gold |
-| 阶段 replay | 同一输入、同一 checkpoint、同一类 Agent-style payload，当前代码是否仍能产出可消费 proof | `tests/**` replay 测试或 [../evals/template-extraction/stage-replay.md](../evals/template-extraction/stage-replay.md) 约定的 replay artifact | 不注入 Gold；reference proof 只用于阶段闭合 |
+| 阶段 replay | 同一输入、同一 checkpoint、同一类 Agent-style payload，当前代码是否仍能产出可消费 proof | [Inspect AI 阶段回放与查看](../evals/template-extraction/stage-replay.md)；产品合同回归仍由 `tests/**` 覆盖 | reference proof 只用于阶段闭合，Gold 留给离线质量评分 |
 | 机械检查 | 本次生成物能否打开、检查、渲染，hash/locator/包结构是否自洽 | `uv run docfit tools inspect/render ...` | 不读取 Gold |
 | 最终质量比对 | 已生成的 `final-template.docx` 和 `fill-contract.yaml` 与 accepted Gold 相比质量如何 | [../evals/template-extraction/README.md](../evals/template-extraction/README.md) 的 `run_eval.py` | 只在运行后离线评分读取 |
 

@@ -7,8 +7,9 @@
 - `e2e/`：从用户任务到最终产物的端到端评测。
 - `final-generation/`：final-generation 输入包与成稿链路的可选调试/回归 case 索引。
 - `manual/`：Adobe 交付高风险页面人工复核清单。
-- `template-extraction/`：与产品代码、依赖和 CLI 解耦的模板提取静态 Actual—Gold Eval；
-  三校 accepted Gold case、合成 evaluator 回归 fixture 和独立评分 CLI 都在该目录内。
+- `template-extraction/`：包含独立的模板提取静态 Actual—Gold Eval，以及调用产品入口的
+  [Inspect AI 阶段验证](template-extraction/stage-replay.md)。三校 accepted Gold case、合成 evaluator
+  回归 fixture 和独立评分 CLI 属于静态 Eval。
 
 如果任务只是验证产品 CLI 能否从输入生成文档，不要进入 `evals/template-extraction/` 寻找输出样例。
 生成测试入口见 [../tests/README.md](../tests/README.md)。

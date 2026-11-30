@@ -149,7 +149,7 @@ DOCFIT_TEMPLATE_SEMANTIC_EVIDENCE_SCHEMA: JsonSchema = {
             "minimum": 0,
             "description": (
                 "Visible-text window offset for paginated document_map context; "
-                "use summary.text_outline_window.next_offset from the previous context card."
+                "use summary.source_entry_window.next_offset from the previous context card."
             ),
         },
         "limit": {"type": "integer", "minimum": 1, "maximum": 200},

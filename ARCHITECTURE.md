@@ -70,11 +70,9 @@ Tool 忠实完成对应范围的 DOCX 操作，提供证据与确定性验收能
 Harness/App 对照原判断验收实际产物，满足完成条件后发布
 ```
 
-当前 Agent-visible Tool surface 是：
-
-- `docfit_evidence`：读取有边界的结构、视觉、样式、Registry 或候选证据
-- `docfit_check`：为 shape、coverage、action plan 和 completion gate 返回机械反馈
-- `docfit_apply`：在 `work/` 下写入受控候选
+模板提取的两个 Agent 阶段通过 `docfit_evidence` 读取 `document_map` 或已划分单元的阅读包，
+通过 `Skill` 和限定路径的 `Read` 获取判断指引与可读材料。Harness 组织覆盖检查、候选写入、
+渲染和完成验证，并按责任层反馈。每个阶段的输入、使用方式和退出证据见[模块流程](docs/modules/template-extraction.md#完整流程)。
 
 模板提取在首次 Agent 判断前建立绑定不可变输入的完整源对象清单。Agent 结合文本和视觉线索划分
 功能区，边界只引用清单中的 `source_entry_id` 及对象内精确切点；Harness 检查范围、coverage、顺序
@@ -86,7 +84,7 @@ Harness/App 对照原判断验收实际产物，满足完成条件后发布
 post-unit 判断的唯一主定位是原 `source_entry_id + span`：Agent 表达有序语义分段，Harness 解析
 范围并映射到 Word，Tool 不得用段落、run、表格或控件容器替代授权范围。验收以原判断为依据，
 同时检查应发生的修改和应保留的内容，不能只验证执行器自己选出的目标。
-上述三工具面不意味着 Agent 每判断一个对象就手动检查和修改；post-unit review、物化及完成检查由宿主自动组织。
+post-unit review、物化及完成检查由宿主在阶段边界组织。
 
 最终发布由 Harness/App 内部组织，App 原子写出以下两份产物：
 

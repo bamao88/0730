@@ -1,0 +1,34 @@
+{
+  "source_sha256": "5456f95d56424fccf72bc606b2c75db9eb85a561a0a6bbd2cee6af47a3d6a8cc",
+  "recorded_in": "temp/span-skill-e2e-20260922-87710163/observed-ledgers/cover-143905272642-unit-boundary-checkpoint.json",
+  "proposal": {
+    "status": "complete",
+    "summary": "Source template is a single-page Hunan Agricultural University (湖南农业大学) cover layout. The first source entry is a labeled \"附件1 封面基本格式\" specification note that describes margins, line spacing, the □ glyph meaning, and the 论文/设计 toggle rule; this note is logically distinct from the cover content itself. The remaining 27 entries form the actual cover layout: a centered school/document-type header, a centered title pair (Chinese + English), five left-aligned basic-information lines, and a centered location + submission-date footer. Two top-level units partition the entire inventory without gaps or overlaps; empty paragraphs are absorbed into the cover unit.",
+    "units": [
+      {
+        "end_boundary": {
+          "edge": "end",
+          "source_entry_id": "source-entry-8ad4a2af5e47c8b049a468a2"
+        },
+        "start_boundary": {
+          "edge": "start",
+          "source_entry_id": "source-entry-8ad4a2af5e47c8b049a468a2"
+        },
+        "unit_id": "unit-1-cover-format-spec",
+        "unit_name": "封面格式说明"
+      },
+      {
+        "end_boundary": {
+          "edge": "end",
+          "source_entry_id": "source-entry-3bedecf1a10059e67d655b9b"
+        },
+        "start_boundary": {
+          "edge": "start",
+          "source_entry_id": "source-entry-eee86579316ea7c574e3207f"
+        },
+        "unit_id": "unit-2-cover",
+        "unit_name": "封面"
+      }
+    ]
+  }
+}

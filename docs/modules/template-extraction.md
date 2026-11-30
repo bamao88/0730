@@ -18,7 +18,7 @@
 Contract 文件: [template-extraction](../contracts/template-extraction.md)
 当前状态: [docfit-school-extract-v2](../status/active/docfit-school-extract-v2.md)
 长期 ADR: [ADR 0001 视觉判断与统一源对象边界](../adr/0001-template-unit-boundary-visual-first.md)
-阶段 replay: [../../evals/template-extraction/stage-replay.md](../../evals/template-extraction/stage-replay.md)
+阶段 replay 与 Inspect AI 验证: [阶段验证入口](../../evals/template-extraction/stage-replay.md)
 
 模板提取对外产品交付始终只有：
 
@@ -53,7 +53,7 @@ Tool 提供确定性证据与物化，App 保护输入输出和恢复发布。
 ```text
 输入隔离
   -> 完整 canonical source inventory（首次 Agent 判断前）
-  -> evidence startup context
+  -> document map / 学校要求
   -> unit-boundary checkpoint
   -> UnitBoundaryProof / resolved_units
   -> unit reading packet projection
@@ -63,18 +63,32 @@ Tool 提供确定性证据与物化，App 保护输入输出和恢复发布。
   -> refreshed evidence
   -> completion review
   -> fail-closed publish
+  -> 下游实际填写验证与产品签收
 ```
 
-| 阶段 | Agent 负责 | Harness / Tool / App 负责 | 阶段出口 |
-| --- | --- | --- | --- |
-| 输入隔离 | 不读取学生论文，不扩展输出边界 | 复制只读输入、绑定 source hash、建立唯一完整源对象清单、准备 task root 和 tool surface | 源、候选、Registry、输出目录清楚 |
-| 建立视野 | 识别学校模板大致结构和证据缺口 | 提供 render、document map、结构/视觉 evidence handles | 能进入单元边界判断 |
-| unit-boundary | 结合视觉线索提出正文功能单元名称及已有源对象上的起止边界 | 在正文 story 上检查连续边界，并按原 Word story 事实覆盖所有辅助条目，检查完整 source inventory、顺序、重叠和 snapshot | `UnitBoundaryProof` / `resolved_units` |
-| post-unit evidence construction | 选择当前 unit 或范围取证 | 把初始清单按 accepted unit 源范围投影成 Agent-readable reading packet，保持原 ID 和底层映射 | 当前 source/candidate 上的 source entries 和 unit reading packet |
-| semantic judgment set | 对初始 source entries 的当前单元范围表达有序语义分段、字段选择、样式义务、输出效果和 open questions | 提供 reading view、维护底层映射、evidence refs、Registry identity 和 session ledger | `SemanticJudgmentSet` |
-| phase review | 声明判断阶段完成或说明缺证据 | 自动检查目标可解析、Registry 存在、coverage、overlap、conflict、可执行性和 blocking open questions | `HarnessReviewResult` |
-| materialization | 不逐对象手动过门禁；仅在语义反馈需要时修订判断 | 按 accepted source spans 完成修改，独立核验原义务及范围外保留内容，刷新证据 | 原判断效果已兑现、绑定新 hash 的候选 |
-| completion review | 只在宿主反馈暴露语义缺口时补判断，或明确 `needs_input` | 提供 candidate validation、visual coverage、completion gate 和发布门 | Harness/App 发布或结构化失败 |
+下表记录 `prepare-template` 的当前运行路径，以及独立于该命令的产品验收。两个语义阶段当前暴露相同的
+只读工具面。Agent 可加载 Skill、使用受路径限制的 `Read`，以及调用 `docfit_evidence` 的
+`document_map` 和 `unit_evidence_packet`。阶段 prompt 指定本次取证的用途和范围。
+检查、写入、渲染和发布由宿主调用。
+
+| 阶段 | 输入 | 谁调用工具，判断范围 | 通过证据 | 失败与恢复 |
+| --- | --- | --- | --- | --- |
+| 输入隔离 | 学校模板、可选学校要求、Field Registry | App 在启动 Agent 前复制只读输入并调用结构检查，依 Word 对象顺序建立初始清单 | 任务 manifest 和同源的完整 canonical source inventory 持久化 | 输入、环境、检查或清单失败由 App/Tool/Harness 报告，停在首次 Agent 调用前 |
+| unit-boundary | 初始清单、结构与布局线索、可选学校要求 | Agent 读取 `document_map` 和获准读取的学校要求，只提交正文功能区名称及边界。Harness 调用 `unit_coverage`，并按原 Word story 建立辅助范围 | `UnitBoundaryProof` 绑定当前输入和清单。正文边界连续无漏无重，正文与辅助范围共同覆盖完整清单 | 可修订的边界提交问题返回 Agent。缺少会改变边界的证据时报告 `needs_input`。源清单或映射故障由 Harness/Tool 处理 |
+| post-unit 阅读材料 | 已校验的 `resolved_units`、初始清单、当前 Registry | Harness 按已接受范围构建阅读包和批次，Agent 读取 `unit_evidence_packet`。文字、结构、布局、关联对象及词表支持判断，内嵌图片可作为图片对象证据 | 阅读材料对应初始清单的条目及其范围，跨区条目包含关联分区上下文 | 材料投影、映射和词表损坏由 Harness/Tool 处理。材料本身不足以裁决时由 Agent 说明缺少的证据 |
+| post-unit 语义判断 | 当前批次阅读材料、明确的提交范围、相关领域参考 | Agent 在指定范围内逐条表达有序语义分段和适用字段，复核预期填写与保留效果。Harness 管理批次和提交账本 | 每批提交带当前范围内的 `semantic_judgments`，所有批次齐全后进入全局检查 | 当前学校语义确实缺证据时结束语义阶段，给出 `needs_input`。可修订提交返回受影响范围 |
+| post-unit 阶段检查 | 汇总判断集、初始清单、当前 Registry 及 Word 事实 | Harness 自动检查解析、覆盖、字段角色、冲突和执行准备度。Agent 只回应可由修改判断解决的反馈 | 完整判断集通过全局检查并形成绑定当前输入的接受记录。`--until post-unit` 到此写 checkpoint | 可修订问题回到受影响条目。缺执行能力或无效映射由 Tool/Harness 处理。恢复时验证当前 proof 与接受记录 |
+| 物化 | 已接受判断及解析后的原源范围 | 宿主调用确定性物化，按原范围写入并检查预期变化和应保留内容 | 当前候选、绑定判断集与候选 hash 的物化回执、写包复读与效果证据 | 执行失败由 Tool/Harness 处理。候选续用须校验输入绑定与候选 hash |
+| 完成复核与发布 | 当前候选、原稿、已接受判断和实际效果证据 | 宿主渲染并执行客观验证，具名人工或外部视觉复核者给出逐页意见。App 从候选捕获样式证据并在检查后发布 | 绑定当前原稿与候选的逐页复核、客观验证及同版本 `final-template.docx` 和 `fill-contract.yaml` | 缺有效逐页记录则等待复核。当前命令把物化后的问题记入宿主结果并暂停或报错 |
+| 产品验收 | 已发布的 Word 与合同、代表性填写值、学校原始依据 | 下游实际消费接口，复核实际 Word 效果和学校要求，由产品验收者签收 | Word 可打开，代表性字段在正确位置显示并符合样式要求，原稿中应保留的内容和版式仍成立 | 按首次偏离定位责任层，使用适用的输入或 checkpoint 修复后重验 |
+
+当前分区 Agent 使用结构与布局线索，整页渲染用在候选的逐页复核。若日后在分区阶段提供页面图，
+应先明确它要支持的边界判断，由宿主提供绑定原稿的只读证据，继续用原 `source_entry_id` 定位。
+分区入口提供可选学校要求的路径，当前语义批次入口未将该材料显式送入会话。
+要验证 Agent 是否取得必要材料，应核对该会话中实际送达的输入或成功返回的取证结果。Checkpoint 证明边界或
+语义结果通过了机械检查，逐会话取证仍需在流程验证中核对。
+当前语义会话在物化前结束。物化后若要新增语义反馈回路，需要先证明失败确由当前判断引起，
+再定义如何有据地重开对应范围及验证回路。
 
 上一阶段 proof 没闭合前，不继续修下一阶段。例如单元边界不可信时不调字段槽；apply no-op 未归因时不调
 Schema；completion gate 没过时不宣称模板质量。
@@ -87,9 +101,8 @@ Schema；completion gate 没过时不宣称模板质量。
 单元拆分只回答“从哪里开始，到哪里结束”。它不负责识别姓名槽、删除提醒、字段绑定、样式合同或最终
 Word 物化；这些都属于 post-unit。
 
-Agent 输入包含初始清单中的可读文本、源对象 ID、源顺序和可用布局/页面线索。视觉帮助判断
-学校功能区，源对象 ID 负责唯一定位。同名标题、相同文字出现在不同位置时，必须选择对应对象，
-不能通过全文搜索、页码或“第一个/最后一个同名项”重新找位置。
+Agent 输入包含初始清单中的可读文本、源对象 ID、源顺序和现有的结构、布局线索。遇到多个同名标题或
+相同文字时，按当前位置及上下文选择初始清单中对应的源对象 ID。
 
 Agent 输出顶层 units，包含分组名称 `unit_id`、`unit_name` 和 `start_boundary` / `end_boundary`。
 每个边界引用已有 `source_entry_id`，`edge` 选择 `start`、`end` 或 `split`。内部切点用 `before` / `after` 前后两段
@@ -100,9 +113,10 @@ Agent 输出顶层 units，包含分组名称 `unit_id`、`unit_name` 和 `start
 Harness 校验正文单元在正文阅读序列上连续且无重叠/缺口，并校验辅助 story scope 与正文单元共同完整覆盖初始清单；同时校验 source snapshot 和 inventory binding。
 页码、文字和视觉区域只作语义证据，不存在独立定位成功入口，Agent 也不输出 Word locator。
 
-边界证据不足时返回顶层 `needs_input`。姓名槽、字段绑定、样式、清理、生成机制和后续 open questions
-不进入 unit 输出。反馈说明出错单元、源对象可读内容和边界问题，让 Agent 修订语义选择；不要求
-Agent 算 hash、offset 或维护执行账本。Harness 不判定学校单元命名是否最佳。
+边界证据不足时返回顶层 `needs_input`，指出缺少的证据和受影响的功能区边界，阶段停在分区。
+姓名槽、字段绑定、样式、清理、生成机制和后续 open questions 不进入 unit 输出。对可修订的边界
+问题，反馈说明出错单元、源对象可读内容和问题，让 Agent 修订语义选择。Harness 验证边界闭合，
+功能区判断是否符合学校材料由语义复核确认。
 
 单元阶段常见归因：
 
@@ -132,17 +146,14 @@ work/.docfit/unit-boundary-checkpoint.json
 任务 manifest 绑定初始 `source_inventory_digest`；proof 保存 `units` 原始边界和
 `resolved_body_units`、`auxiliary_scopes` 与合并后的 `resolved_units[].source_spans`，`unit_projection_digest` 绑定解析结果。辅助 scope 按 story 类别分组，内部 `story_regions` 保留各 Word story 实例的源条目归属；不会按页码推断。
 
-以下 proof 字段由 Harness/App 写入，不是 Agent 输出要求。proof 至少表达：
+以下 proof 字段由 Harness/App 写入，不是 Agent 输出要求。当前 proof 保存：
 
 - `schema_version`、`checkpoint`、`status`；
-- `source_hash`、输入 DOCX 引用和首次判断前持久化的完整 source inventory binding；
-- `render_ref`；
+- `source_hash` 及首次判断前持久化的完整 source inventory binding；
 - `resolved_units`；
 - 每个 unit 的 `unit_id`、`unit_name`、源对象边界和解析后的精确 source spans；
 - Word locator/fragment 是这些 spans 的内部推导证据，不能反向覆盖 Agent 选择；
-- coverage stats，包括 missing/overlap 为零的证明；
-- 生成时间、工具版本或代码版本摘要；
-- 后续阶段遗留问题摘要（可选），但不能反馈成 unit-boundary Agent 输出字段。
+- 检查通过的边界修订记录绑定。恢复时重解原边界、复核连续覆盖，核对 proof 与接受检查一致。
 
 `resolved_units` 是后续阶段的稳定 work-scope 接口；其中只有 `resolved_body_units` 是学校功能区，`auxiliary_scopes` 是来源事实范围。后续字段、样式、Registry 和 apply 调试默认从 scope-scoped
 evidence 开始，不重新拆单元。
@@ -152,8 +163,9 @@ CLI 语义：
 | 参数 | 含义 |
 | --- | --- |
 | `--until unit-boundary` | 只运行到单元边界 checkpoint，通过后写 proof 并停止 |
+| `--until post-unit` | 在语义全局检查和执行准备度通过后写 post-unit proof 并停止。在同一任务目录正常继续时复用已接受的判断 |
 | `--from unit-boundary` | 读取默认 proof，校验后从单元之后继续 |
-| `--resume-proof PATH` | 显式读取指定 proof，校验后恢复 |
+| `--resume-proof PATH` | 显式读取指定的单元边界 proof，校验后恢复 |
 | `--force-rebuild-checkpoint unit-boundary` | 忽略旧 proof，重新跑该 checkpoint |
 
 从 proof 恢复前，runtime 必须 fail closed 地校验：
@@ -358,18 +370,17 @@ Harness revision packet 必须给 Agent 最小可修复上下文：
   内容填写后的刷新义务，记录未来刷新策略不能冒称已经刷新；
 - Agent 输出的 `semantic_judgments` 只引用当前 packet 的 canonical `source_entry_id`；
 - Harness/App 从已接受的语义判断生成或选择当前候选，并绑定当前 candidate hash；
-- 最终 render、全页视觉检查、`candidate_validation` 和 `completion_gate` 都属于 Harness/App 机械验收；
-  实际视觉结论由具名人工或外部视觉复核者提供，现有图片证据工具本身不产生版式合格结论。
+- Harness/App 负责最终 render、逐页复核证据校验及客观候选验证。具名人工或外部视觉复核者
+  比较原稿、已接受的变更和候选，逐页记录实际内容与版式观察。
   App 先准备原稿和最终候选全页图片；缺少当前版本逐页观察记录时停在待复核，不自动发布。
   复核入口为 task-local `work/.docfit/final-visual-review/current.json` 所指请求和记录路径；
-  Agent 不输出该复核账本，产品人工签收另行完成。
+  当前语义 Agent 会话在物化前结束，复核结果由宿主保存，产品人工签收另行完成。
 
 - 发布只由 App 写出 `output/final-template.docx` 和 `output/fill-contract.yaml`。
 
-缺少会改变语义判断的证据时，返回 `needs_input`；工程能力或环境阻塞按责任归属报告。阻塞与待复核
-均表示尚未完成。不要用“已通过一次 apply”“candidate validation ok”或“错误已被拦截”代替交付。
-可填写性需要最终 DOCX 与 Fill Contract 的实际接口消费证据；低层测试不能代替真实回放、Agent 闭环
-或产品验收，各层按 [AGENTS.md](../../AGENTS.md#汇报口径) 分别报告。
+尚缺验收证据时，按当前阶段报告阻塞或待复核。发布证明同版本 Word 与合同通过宿主的发布门，
+实际填写需另有下游接口消费和 Word 结果证据。开发验收各层按 [AGENTS.md](../../AGENTS.md#汇报口径)
+分别报告。
 
 ## 调试归因
 

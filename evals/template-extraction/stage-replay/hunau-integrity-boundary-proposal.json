@@ -1,0 +1,21 @@
+{
+  "source_sha256": "6c867472c39606a4dae7bcd84c74dafa9510d118d987f20b0c2bdac0fc28a64d",
+  "proposal": {
+    "status": "complete",
+    "summary": "根据当前文档地图，诚信声明及签署区构成一个正文功能区。",
+    "units": [
+      {
+        "unit_id": "integrity-statement",
+        "unit_name": "诚信声明",
+        "start_boundary": {
+          "source_entry_id": "source-entry-9d7d2c3572c90fd2bd5bb169",
+          "edge": "start"
+        },
+        "end_boundary": {
+          "source_entry_id": "source-entry-730605e42350adfa65aa9a00",
+          "edge": "end"
+        }
+      }
+    ]
+  }
+}
