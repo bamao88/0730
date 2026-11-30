@@ -300,35 +300,24 @@ def test_school_extract_body_example_respects_source_entry_contract() -> None:
 
 
 def test_school_extract_toc_units_require_generated_reference_down_drill() -> None:
-    generated_reference = (
-        _SKILLS_ROOT / "docfit-school-extract/references/generated-content-and-toc.md"
-    ).read_text(encoding="utf-8")
+    generated_reference = _school_reference("generated-and-toc.md")
 
-    assert "unit 已被识别为目录、图目录、表目录或其它生成清单" in (generated_reference)
-    assert "目录 unit 下钻时不能只套用通用生成区抽象" in generated_reference
-    assert "学校固定外壳、真实生成机制、结果样式、可见缓存" in generated_reference
-    assert "缓存 range 必须由 `generated_content` part 接管" in generated_reference
+    assert "目录、图目录、表目录" in generated_reference
+    assert "固定外壳、真实生成机制、结果样式、可见缓存" in generated_reference
+    assert "缓存条目必须由 `generated_content` part 接管" in generated_reference
     assert "### 目录输出结构" in generated_reference
     assert "`toc_contract`" not in generated_reference
-    assert "目录 generated judgment 仍是普通 `source_entry_id + parts` 输出" in generated_reference
+    assert "目录判断仍是普通 `source_entry_id + parts` 输出" in generated_reference
     assert '"role": "generated_content"' in generated_reference
     assert '"field_id": "输入词表中的目录字段"' in generated_reference
-    assert "固定“目录”标题、空行说明、分支标签和格式说明仍按普通 judgment 单独覆盖" in (
-        generated_reference
-    )
-    assert "如果一个目录相关 unit 只包含固定标题、空行或格式说明" in (generated_reference)
-    assert "不要只删除缓存，也不要把生成机制只挂到将删除的格式说明上" in (generated_reference)
+    assert "不要只删除缓存，也不要把生成机制只挂到将被删除的格式说明上" in generated_reference
     assert "旧的目录专属对象形状" in generated_reference
-    assert "没有来源标题族和层级证据时返回 `needs_input`" in generated_reference
+    assert "缺少来源标题族和层级证据时返回 `needs_input`" in generated_reference
 
 
 def test_school_extract_post_unit_semantic_output_vocabulary() -> None:
-    text_reference = (
-        _SKILLS_ROOT / "docfit-school-extract/references/template-text-classification.md"
-    ).read_text(encoding="utf-8")
-    registry_reference = (
-        _SKILLS_ROOT / "docfit-school-extract/references/registry-interface-binding.md"
-    ).read_text(encoding="utf-8")
+    text_reference = _school_reference("text-and-slots.md")
+    forms_reference = _school_reference("collections-and-forms.md")
 
     assert "### 输出 role 词表" in text_reference
     assert "| role | 含义 | 后续依赖 |" in text_reference
@@ -343,23 +332,19 @@ def test_school_extract_post_unit_semantic_output_vocabulary() -> None:
     ):
         assert role in text_reference
     assert "clean_template_treatment" not in text_reference
-    assert "`field_id` 只属于需要 Registry 字段的 ordered part" in text_reference
     assert "usage_affordance.allowed_part_roles" in text_reference
-    assert "声明正文、作者签名和年月日骨架同属人工签署责任" in text_reference
-    assert "`manual_region` 整体判断" in text_reference
-    # Reference wording and examples may evolve. Keep the public vocabulary and
-    # obsolete-protocol checks here; real Agent runs establish semantic quality.
+    assert "声明正文、作者签名和年月日骨架同属人工签署责任" in forms_reference
+    assert "`manual_region` 整体判断" in forms_reference
     for token in ("field_id_vocabulary", "usage_affordance.allowed_part_roles"):
-        assert token in registry_reference
-    for reference in (text_reference, registry_reference):
-        for token in ("source_entry_id", "bound_field_ids", "required_field_ids"):
-            assert token not in reference
+        assert token in text_reference
+    for token in ("source_entry_id", "bound_field_ids", "required_field_ids"):
+        assert token not in text_reference
 
 
 def test_school_extract_span_examples_preserve_source_text() -> None:
     # Validate the examples the Agent actually reads, not a separate answer fixture.
     # This is document/contract validation, not a model accuracy test.
-    for name in ("template-text-classification.md", "object-boundary-and-layout-safety.md"):
+    for name in ("text-and-slots.md", "style-and-layout.md"):
         rows = _span_example_rows(_school_reference(name))
         assert rows, name
         for source, parts in rows:
@@ -371,7 +356,7 @@ def test_school_extract_span_examples_preserve_source_text() -> None:
 
 
 def test_school_extract_instruction_examples_keep_one_complete_value() -> None:
-    rows = dict(_span_example_rows(_school_reference("template-text-classification.md")))
+    rows = dict(_span_example_rows(_school_reference("text-and-slots.md")))
     for source in ("题目：________（小二黑体）", "题目：____（小二黑体）____"):
         parts = rows[source]
         assert parts[0] == ("题目：", "fixed_label")
@@ -381,16 +366,16 @@ def test_school_extract_instruction_examples_keep_one_complete_value() -> None:
 
 
 def test_school_extract_adjacent_blank_continuation_keeps_one_interface() -> None:
-    layout = _school_reference("object-boundary-and-layout-safety.md")
-    registry = _school_reference("registry-interface-binding.md")
+    layout = _school_reference("style-and-layout.md")
+    slots = _school_reference("text-and-slots.md")
     assert "只建立一个足以承载完整值的接口" in layout
     assert "真实镜像" in layout
-    assert "预留换行空间而重复绑定或借用其他字段" in registry
+    assert "预留换行空间重复绑定或借用其他字段" in slots
 
 
 def test_school_extract_allows_only_supplied_empty_entries_as_blank_field_positions() -> None:
     _, entry = _skill("docfit-school-extract")
-    layout = _school_reference("object-boundary-and-layout-safety.md")
+    layout = _school_reference("style-and-layout.md")
     assert "输入明确提供的空白" in entry
     assert "相邻标签和布局" in entry
     assert "不得虚构未提供的空位" in entry
@@ -399,7 +384,7 @@ def test_school_extract_allows_only_supplied_empty_entries_as_blank_field_positi
 
 
 def test_school_extract_examples_distinguish_labels_and_value_prompts() -> None:
-    rows = dict(_span_example_rows(_school_reference("template-text-classification.md")))
+    rows = dict(_span_example_rows(_school_reference("text-and-slots.md")))
     assert rows["论文题目：________"] == [("论文题目：", "fixed_label"), ("________", "fill_slot")]
     assert rows["论文题目（小二黑体）"] == [
         ("论文题目", "fill_slot"),
@@ -415,53 +400,53 @@ def test_school_extract_examples_distinguish_labels_and_value_prompts() -> None:
 
 def test_school_extract_routes_manual_form_guidance_without_duplicating_it() -> None:
     _, entry = _skill("docfit-school-extract")
-    classification = _school_reference("template-text-classification.md")
-    registry = _school_reference("registry-interface-binding.md")
+    forms = _school_reference("collections-and-forms.md")
+    slots = _school_reference("text-and-slots.md")
     assert "人工表单" in entry
-    assert "只约束明确点名的区域" in classification
-    assert "相邻标签和独立值位置" in classification
-    assert "学生基础信息" in classification
-    assert "人工责任已经由对应 parts 承载" in classification
+    assert "只约束明确点名的区域" in forms
+    assert "相邻标签和独立值位置" in forms
+    assert "学生基础信息" in forms
+    assert "人工责任已经由对应 parts 承载" in forms
     for requirement in (
         "地点不能绑定研究方向",
         "复合字段覆盖年级、专业和班级",
         "整个复合值骨架",
-        "不能吞掉同一行",
-        "学院、院系或培养单位",
+        "不能吞掉同行",
+        "院系/培养单位",
     ):
-        assert requirement in registry
+        assert requirement in slots
     assert "仅修正原文字符或空白传输" in entry
     assert "保持原判断中的字段责任不变" in entry
 
 
 def test_school_extract_form_narratives_do_not_borrow_unrelated_fields() -> None:
-    registry = _school_reference("registry-interface-binding.md")
+    slots = _school_reference("text-and-slots.md")
     for requirement in (
         "变更原因、审批意见或签署内容",
         "不同时间状态或不同预期值",
         "不是真实镜像",
         "表单容器不是正文代表结构",
     ):
-        assert requirement in registry
+        assert requirement in slots
 
 
 def test_school_extract_submission_date_does_not_cover_signature_dates() -> None:
-    registry = _school_reference("registry-interface-binding.md").replace("\n", "")
-    assert "论文或文档提交时间字段" in registry
-    assert "评阅、签署或审批日期" in registry
-    assert "不得绑定该提交时间字段" in registry
-    assert "专用字段时保持人工责任" in registry
+    slots = _school_reference("text-and-slots.md").replace("\n", "")
+    assert "论文或文档提交时间字段" in slots
+    assert "评阅、签署或审批日期" in slots
+    assert "不得绑定该提交时间字段" in slots
+    assert "无专用字段时保持人工责任" in slots
 
 
 def test_school_extract_unselected_checkbox_options_remain_manual_choices() -> None:
-    classification = _school_reference("template-text-classification.md")
-    assert "未预选的复选或单选选项" in classification
-    rows = dict(_span_example_rows(_school_reference("object-boundary-and-layout-safety.md")))
+    forms = _school_reference("collections-and-forms.md")
+    assert "未预选的复选或单选选项" in forms
+    rows = dict(_span_example_rows(_school_reference("style-and-layout.md")))
     assert rows["□同意 □不同意"] == [("□同意 □不同意", "manual_region")]
 
 
 def test_school_extract_manual_signature_lines_preserve_boundary_whitespace() -> None:
-    rows = dict(_span_example_rows(_school_reference("object-boundary-and-layout-safety.md")))
+    rows = dict(_span_example_rows(_school_reference("style-and-layout.md")))
     assert rows["  签名：______  "] == [
         ("  ", "style_only"),
         ("签名：______", "manual_region"),
@@ -471,7 +456,7 @@ def test_school_extract_manual_signature_lines_preserve_boundary_whitespace() ->
 
 def test_school_extract_text_fidelity_does_not_assign_character_accounting() -> None:
     _, entry = _skill("docfit-school-extract")
-    layout = _school_reference("object-boundary-and-layout-safety.md")
+    layout = _school_reference("style-and-layout.md")
     assert "不同种类的空白" in entry
     assert "不归一化视觉相似字符" in entry
     assert "不换行空格" in layout
@@ -482,7 +467,7 @@ def test_school_extract_text_fidelity_does_not_assign_character_accounting() -> 
 
 
 def test_school_extract_spacing_only_blank_remains_fieldless() -> None:
-    layout = _school_reference("object-boundary-and-layout-safety.md")
+    layout = _school_reference("style-and-layout.md")
     assert "只承担段间距或留白的空白 entry" in layout
     assert "它不是正文代表成员" in layout
     assert "不绑定 `body_structure` 或其它近似字段" in layout
@@ -496,15 +481,13 @@ def test_school_extract_spacing_example_preserves_label_without_literal_boxes() 
     parts = re.findall(r"^\| `([^`]*)` \| (\w+) \|", example, re.M)
     assert "".join(text for text, _ in parts) == source[1]
     assert parts == [("□□", "style_only"), ("档案编号：", "fixed_label"), ("S20××××", "fill_slot")]
-    rows = dict(_span_example_rows(_school_reference("object-boundary-and-layout-safety.md")))
+    rows = dict(_span_example_rows(_school_reference("style-and-layout.md")))
     assert rows["空三行"] == [("空三行", "style_only")]
     assert rows["□□摘要"] == [("□□", "style_only"), ("摘要", "fixed_label")]
 
 
 def test_body_structure_composite_object_has_one_outer_interface() -> None:
-    body_reference = (
-        _SKILLS_ROOT / "docfit-school-extract/references/body-structure.md"
-    ).read_text(encoding="utf-8")
+    body_reference = _school_reference("body-structure.md")
 
     assert "一个表格、图片或公式整体只能建立一个相应正文成员接口" in body_reference
     assert "表格单元格" in body_reference
@@ -512,10 +495,7 @@ def test_body_structure_composite_object_has_one_outer_interface() -> None:
 
 
 def test_school_extract_entry_requires_one_real_collection_interface() -> None:
-    _, entry = _skill("docfit-school-extract")
-    collection_reference = (
-        _SKILLS_ROOT / "docfit-school-extract/references/collections-and-optional-sections.md"
-    ).read_text(encoding="utf-8")
+    collection_reference = _school_reference("collections-and-forms.md")
 
     for guidance in (collection_reference,):
         assert "已识别为参考文献或成果集合" in guidance
@@ -528,10 +508,7 @@ def test_school_extract_entry_requires_one_real_collection_interface() -> None:
 
 
 def test_school_extract_entry_requires_appendix_body_interface() -> None:
-    _, entry = _skill("docfit-school-extract")
-    collection_reference = (
-        _SKILLS_ROOT / "docfit-school-extract/references/collections-and-optional-sections.md"
-    ).read_text(encoding="utf-8")
+    collection_reference = _school_reference("collections-and-forms.md")
 
     for guidance in (collection_reference,):
         assert "附录没有真实内容样例" in guidance
@@ -616,14 +593,10 @@ def test_reference_sets_cover_navigation_recovery_and_edge_cases() -> None:
     }
     assert extraction_refs == {
         "body-structure.md",
-        "collections-and-optional-sections.md",
-        "completion-and-visual-review.md",
-        "judgment-context-and-conflicts.md",
-        "generated-content-and-toc.md",
-        "object-boundary-and-layout-safety.md",
-        "registry-interface-binding.md",
-        "style-contract-boundary.md",
-        "template-text-classification.md",
+        "collections-and-forms.md",
+        "generated-and-toc.md",
+        "style-and-layout.md",
+        "text-and-slots.md",
         "unit-boundary.md",
     }
     assert {

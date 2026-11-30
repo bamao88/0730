@@ -1406,7 +1406,7 @@ _UNIT_CONTEXT_KEYS = (
 
 _SPECIAL_UNIT_REFERENCE_ROUTES: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
-        "generated-content-and-toc.md",
+        "generated-and-toc.md",
         (
             "目录",
             "toc",
@@ -1437,7 +1437,7 @@ _SPECIAL_UNIT_REFERENCE_ROUTES: tuple[tuple[str, tuple[str, ...]], ...] = (
         ),
     ),
     (
-        "collections-and-optional-sections.md",
+        "collections-and-forms.md",
         (
             "任务书",
             "开题",
@@ -1507,7 +1507,7 @@ def _special_unit_reference_context(unit_boundary_checkpoint: JsonObject) -> str
             continue
         reference_text = reference_path.read_text(encoding="utf-8")
         headings = ["### 快速路由摘要"]
-        if reference_name == "generated-content-and-toc.md":
+        if reference_name == "generated-and-toc.md":
             headings.append("### 目录输出结构")
         sections = [
             section
@@ -1521,7 +1521,7 @@ def _special_unit_reference_context(unit_boundary_checkpoint: JsonObject) -> str
     return (
         "Special unit Reference context selected from resolved_units. These notes are "
         "Agent-facing school-semantic knowledge, not mechanical authority. Use them "
-        "before local reading_block/range_id judgments; generic text classification is "
+        "before local source_entry_id judgments; generic text classification is "
         "only an initial semantic aid and cannot replace the selected Reference or "
         "field_id_vocabulary.\n" + "\n\n".join(excerpts) + "\n"
     )
@@ -1561,56 +1561,42 @@ def build_prepare_template_prompt(
             f"{_special_unit_reference_context(unit_boundary_checkpoint)}"
             "Begin post-unit semantic judgment; do not start from final artifact or delivery "
             "review. Do not call boundary-closure checks or split units again while "
-            "the runtime keeps the checkpoint valid. For each accepted body unit, first decide "
-            "whether a whole-unit semantic_judgment can close that school function area. "
+            "the runtime keeps the checkpoint valid. "
             "Auxiliary story scopes are separate source regions, not school functional units. "
-            "Read their unit_evidence_packet by unit_id and judge every assigned source "
-            "entry once; never attach them to the final body unit merely because they follow "
-            "body entries in source order. "
-            "Terminal examples include fixed declarations, manual signature/date pages, "
-            "task/proposal forms, and school review or approval forms. Directory/list "
-            "units are generated "
-            "areas rather than unit-layer terminal keeps; judge their TOC/list mechanism, "
-            "source title families, and inclusion depth as generated reading_block/range_id "
-            "semantics, not by decomposing old cache rows as content. Generated content "
-            "and body structure fields must be chosen from the pre-input "
+            "Read each unit's unit_evidence_packet by unit_id and judge every assigned source "
+            "entry once; never attach auxiliary entries to the final body unit merely because "
+            "they follow body entries in source order. "
+            "Directory/list units are generated areas: judge their TOC/list mechanism, "
+            "source title families, and inclusion depth using generated_content parts on "
+            "cache/field source entries, not by decomposing old cache rows as content. "
+            "Generated content and body structure fields must be chosen from the pre-input "
             "field_id_vocabulary in the unit packet and must match each field's "
             "usage_affordance.allowed_part_roles; if the required field is absent, "
-            "return needs_input instead of querying or inventing a field. When a whole-unit "
-            "judgment is terminal, do not decompose the unit just to bind fields or inspect "
-            "styles. For task/proposal terminal forms, keep form notes, usage notes, "
-            "blank fill areas, signature/date areas, and label cells inside the same "
-            "terminal keep judgment; do not split form notes into template-note deletion "
-            "only to satisfy block ownership. If the unit is not terminal, call "
-            "docfit_evidence with "
-            "focus=unit_evidence_packet and unit_id; this returns an Agent-readable unit "
-            "source entry packet with field_id_vocabulary, source_entries[].source_entry_id, "
-            "source_entries[].text, reading_blocks as view context, block-local range_id, "
-            "reading_ranges[].range_id for whole-unit ranges, visible text, and actual "
-            "image content blocks bound to every picture source entry in this unit. "
+            "return needs_input instead of querying or inventing a field. "
+            "Call docfit_evidence with focus=unit_evidence_packet and unit_id; this returns "
+            "an Agent-readable unit source entry packet with field_id_vocabulary, "
+            "source_entries[].source_entry_id, source_entries[].text, reading_blocks as "
+            "view context, visible text, and actual image content blocks bound to every "
+            "picture source entry in this unit. "
             "Look at those images before judging picture entries; if image evidence is "
             "unavailable, return needs_input rather than guessing. This is "
             "not a bottom-layer object dump. Reading block and range IDs organize the view; "
-            "they are not judgment identifiers. For each local source entry, output its "
-            "source_entry_id plus ordered parts. When one semantic responsibility crosses "
-            "multiple source entries, return one judgment per entry in document order. "
+            "they are not judgment identifiers. For each source entry, output its "
+            "source_entry_id plus ordered parts (or a single whole_entry=true part when the "
+            "entire entry carries one responsibility). When one semantic responsibility "
+            "crosses multiple source entries, return one judgment per entry in document order. "
             "For a source entry with extent.kind=whole_entry and empty text, return exactly "
             "one empty-text part. Use fill_slot with a field from the supplied vocabulary "
             "only when neighboring labels and visible layout establish that this supplied entry "
             "is the field's blank value position; otherwise use the appropriate non-field "
             "role. Never invent a blank position that is absent from source_entries. "
-            "Fill-slot, "
-            "body-structure, and generated-content "
-            "parts carry field_id only when the value was present in "
-            "field_id_vocabulary.allowed_field_ids and that field's "
+            "Fill-slot, body-structure, and generated-content parts carry field_id only when "
+            "the value was present in field_id_vocabulary.allowed_field_ids and that field's "
             "usage_affordance.allowed_part_roles includes the chosen part role; other "
-            "parts carry no field_id. Style "
-            "context is needed only when slot/style inheritance is unclear. Terminal "
-            "whole-unit keeps, generated TOC/list judgments, fixed keeps, "
-            "template-note deletions, and no-op "
-            "layout do not need field IDs or style context. Build one semantic_judgments "
-            "set whose entries each use source_entry_id and ordered parts, plus reason or "
-            "blocking open questions when needed. "
+            "parts carry no field_id. Style context is needed only when slot/style "
+            "inheritance is unclear. Build one semantic_judgments set whose entries each use "
+            "source_entry_id and ordered parts, plus reason or blocking open questions when "
+            "needed. "
             "Do not build per-object mechanical gate payloads or manually check each "
             "judgment before stage submission; Harness reviews the completed judgment set "
             "at the phase boundary and returns affected source entries if revision is needed. "

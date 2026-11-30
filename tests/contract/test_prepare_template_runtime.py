@@ -751,21 +751,12 @@ def test_unit_boundary_checkpoint_is_host_harness_gate_before_main_flow(
     assert "resolved_units" in main_prompt
     assert "accepted_units" not in main_prompt
     assert "u-all" in main_prompt
-    assert "whether a whole-unit semantic_judgment can close" in main_prompt
-    assert "Terminal examples include fixed declarations" in main_prompt
-    assert "manual signature/date pages" in main_prompt
-    assert "task/proposal forms" in main_prompt
-    assert "keep form notes, usage notes" in main_prompt
-    assert "do not split form notes into template-note deletion" in main_prompt
-    assert "and school review or approval forms" in main_prompt
+    assert "whole-unit semantic_judgment" not in main_prompt
     assert "generated TOC/list areas" not in main_prompt
-    assert "Directory/list units are generated areas rather than unit-layer terminal keeps" in (
-        main_prompt
-    )
-    assert "generated reading_block/range_id semantics" in main_prompt
+    assert "Directory/list units are generated areas" in main_prompt
+    assert "generated_content parts on cache/field source entries" in main_prompt
     assert "TOC/list mechanism, source title families, and inclusion depth" in main_prompt
     assert "not by decomposing old cache rows as content" in main_prompt
-    assert "do not decompose the unit just to bind fields or inspect styles" in main_prompt
     assert "focus=unit_evidence_packet and unit_id" in main_prompt
     assert "Agent-readable unit source entry packet" in main_prompt
     assert "field_id_vocabulary, source_entries[].source_entry_id" in main_prompt
@@ -778,8 +769,8 @@ def test_unit_boundary_checkpoint_is_host_harness_gate_before_main_flow(
     assert "semantic_field when you only know the judged field meaning" not in main_prompt
     assert "Style context" in main_prompt
     assert "needed only when slot/style inheritance is unclear" in main_prompt
-    assert "Terminal whole-unit keeps" in main_prompt
-    assert "generated TOC/list judgments" in main_prompt
+    assert "Terminal whole-unit keeps" not in main_prompt
+    assert "whole_entry=true" in main_prompt
     assert "semantic_judgments set" in main_prompt
     assert "source_entry_id plus ordered parts" in main_prompt
     assert "source_entry_id from source_entries and an ordered parts array" in (main_prompt)
@@ -840,11 +831,11 @@ def test_post_unit_prompt_preloads_special_unit_reference_context(tmp_path: Path
     assert "accepted_units" not in prompt
     assert "generic text classification is only an initial semantic aid" in prompt
     assert "generic text classification is fallback only" not in prompt
-    assert "references/generated-content-and-toc.md" in prompt
+    assert "references/generated-and-toc.md" in prompt
     assert "目录 unit 下钻先分离固定外壳、真实生成机制、结果样式、可见缓存和来源标题族" in (prompt)
     assert "### 目录输出结构" in prompt
     assert '"role": "generated_content"' in prompt
-    assert "ordinary judgment" in prompt
+    assert "普通 judgment" in prompt
     assert '"generated_field_id": "generated.toc"' not in prompt
     assert '"source_title_families"' not in prompt
     assert "Generated content and body structure fields must be chosen" in prompt
@@ -854,7 +845,7 @@ def test_post_unit_prompt_preloads_special_unit_reference_context(tmp_path: Path
     assert "toc_contract" not in prompt
     assert "references/body-structure.md" in prompt
     assert "正文 unit 下钻先判断正文代表结构" in prompt
-    assert "正文代表结构用 scoped ordered `body_structure` parts 表达" in prompt
+    assert "正文代表结构用有序 `body_structure` parts 表达" in prompt
     assert "`covered_reading_block_ids` 与 `members` 必须按文档顺序一一对应" not in (prompt)
     assert "candidate_render_ref" not in prompt
     assert "reviewed_pages" not in prompt

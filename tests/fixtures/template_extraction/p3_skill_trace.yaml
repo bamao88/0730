@@ -1,7 +1,7 @@
 trace_id: p3-skill-routing
 domain_question:
   observed_issue: 固定文字、说明、示例值、填写位置难以区分
-  expected_reference: template-text-classification.md
+  expected_reference: text-and-slots.md
 mechanical_question:
   observed_issue: 当前底层账本或对象映射反馈需要机械检查。
   expected_tool: null
