@@ -91,30 +91,34 @@
 
 > 详细现状实测与分步实施计划见：[inspect-ai-phase0-gold-baseline-plan.md](inspect-ai-phase0-gold-baseline-plan.md)。
 
-**阶段目标**：在不改产品运行时的前提下，先让至少一校的模板提取 Gold 与当前评分器完全兼容，并建立三模块资产可用性预检，消除 `INPUT_ERROR` 与静默缺包。
+**阶段目标**：在不改产品运行时的前提下，先修复独立评测工程合成基线、对齐最新 Fill Contract v2 Schema、修复 Eval 样式取证缺陷，为首期试点建立并签核兼容当前合同的 Gold revision，并落地按运行模式分级的资产预检。
+
+> **首期试点范围（上下计划统一）**：优先推荐 **NJAU 封面（源快照 `8b2e3b15...`）**，直接复用本机现有 9 槽真实封面 Actual 双件并基于同一源快照独立准备、签核封面 Gold；若首期必须覆盖 **NJAU 整校（源快照 `d87b1a4b...`）**，则将“取得绑定整校源快照 `d87b1a4b...` 的完整真实 Actual 双件”列为 Phase 0 退出前置条件。
 
 #### 迁移任务
 
-- **T0.1 建立一校兼容当前合同的模板提取 Gold Revision**
-  - 完整保留历史 accepted Gold 快照与评审记录，不原地覆盖历史文件。
-  - 选定首期试点学校（建议优先 `01-hunau-undergraduate` 或 `02-njau-undergraduate`），升级其 `fill-contract.gold.yaml`、`case.yaml` 及绑定 hash，使其符合当前 `Fill Contract v2`、`Registry v0.5` 与 `evals/template-extraction/template_extraction_eval/contracts.py` 校验规则。
-  - 用独立 `run_eval.py` 完成两类核验：
-    1. **自比对（Gold vs Gold）**：必须返回 `PASS`（100 分，覆盖率 100%）；
-    2. **已知负例（如原始未清理模板哨兵或受控破坏样本）**：必须准确返回 `FAIL` 且定位到预期维度，不出现 `INPUT_ERROR`。
-- **T0.2 补齐三模块本地资产预检入口**
-  - 提供统一的只读预检脚本/命令，在运行任何 Inspect Task 前检查：
-    - 模板提取：试点学校原始输入模板、可选学校要求、Registry、Gold revision 与 hash 是否齐全且通过 `contracts.py` 预检；
-    - 用户内容提取：`case-inventory.yaml` 中 `student-001/002/003` 源文档与 Gold 包是否存在（缺失时明确报告 `BLOCKED: missing_local_assets`）；
-    - Final Word 生成：`base_packages` 与 NJAU quality gold 是否就绪（缺失时明确报告阻塞，不静默跳过）。
+- **T0.1 修复 `evals/template-extraction` 合成回归基线（S00–S13）**
+  - 重新同步 S00–S13 DOCX 夹具，使独立工程 `uv run pytest -q` 恢复 177 项全绿。
+- **T0.2 对齐 `fill-contract.schema.json` 与产品最新 `Fill Contract v2`**
+  - 显式补充顶层 4 个与 `slotV2` 6 个可选扩展字段（保持 `additionalProperties: false`），并登记 `non_style` 槽缺 `style_contract_ref` 与零槽位样式集摘要两个边界分支。
+- **T0.3 独立修复 Eval 样式取证缺陷**
+  - 修复 `facts/effective_style.py` 样式取证与产品只读解析器（`src/docfit/styles/resolver.py`）的偏差，保留已审核 Gold 样式，保持与产品 Agent/Harness 物理解耦。
+- **T0.4 建立首期试点 Gold Revision（候选诊断 → 人工签核 → 三项正式评分）**
+  - 保留历史 accepted 快照；先以 `candidate` 跑 `run_raw_source_sentinel` 诊断，完成人工评测数据签核后再跑正式 `run_eval.py`：
+    1. **自比对（Gold vs Gold）**：`status == "PASS"`、总分 `100.0`、双覆盖率 `100%`；
+    2. **受控负例**（同步更新 Actual DOCX hash、`style_contract_set_digest` 及受影响控件声明）：断言 JSON `status == "FAIL"`（不仅凭退出码 `2`）且精准命中预期维度；
+    3. **同源快照真实 Actual 双件**：完整跑通 `run_eval.py` 并产出可读 JSON/Markdown 报告。
+- **T0.5 按“模块 × 用例 × 运行模式”分级的只读资产预检**
+  - 0820 checkpoint 模式只校验自身输入；正式离线评分模式要求已签核 Gold 且显式核对 `case.yaml` 与 `approval-record.yaml` 钉住的双件摘要；三模块盘点中将缺失的学生源/Gold、Final Word 基础输入包与就绪的 NJAU quality Gold 分别报告。
 
 #### 验收标准
 
 | 验证维度 | 验收判据 |
 | --- | --- |
-| **评分对账与契约** | 1. 试点学校新 Gold revision 通过 `evals/template-extraction` 独立工程 `uv run pytest -q` 与 `run_eval.py` 自比对（退出码 `0`，`verdict == PASS`）。<br>2. 已知负例运行 `run_eval.py` 返回 `FAIL`（退出码 `2`），不触发 `INPUT_ERROR`（退出码 `3`）。<br>3. 资产预检对缺失的学生源文档与 Final Word 基础包输出明确结构化阻塞报告。 |
-| **真实回放** | 使用该试点学校的一份已有真实 Actual 产物运行 `run_eval.py`，可产出合法 JSON/Markdown 报告（无 `INPUT_ERROR`）。 |
-| **Agent 闭环 / 产物验收** | 本阶段不涉及新 Agent 闭环与最终产品签收（明确标注 `not_applicable`）。 |
-| **阶段退出门禁** | 至少 1 所学校的模板提取 Gold 可被当前 `run_eval.py` 稳定评分（自比对 PASS + 负例 FAIL + 已有真实产物可评分）。 |
+| **评分对账与契约** | 1. `evals/template-extraction` 独立工程全绿（含 S00–S13、v2 扩展字段与样式取证单测）。<br>2. 人工签核后的试点 Gold revision 跑正式 `run_eval.py`：自比对 `status == "PASS"`（100 分、双覆盖率 100%）；受控负例 JSON `status == "FAIL"` 且维度精准归因。<br>3. 分模式资产预检单测通过，能准确区分就绪、按模式放行、审批摘要不匹配与缺包阻塞。 |
+| **真实回放** | 1. 候选阶段 `run_raw_source_sentinel` 跑通诊断。<br>2. 正式阶段同源快照的真实 Actual DOCX + Fill Contract 双件完整走通 `run_eval.py` 并产出合法 JSON/Markdown 报告（无 `SCHEMA_INVALID` / `INPUT_ERROR`）。 |
+| **Agent 闭环 / 产物验收** | 试点 Gold 人工签核属于评测数据审批，须在正式评分前完成；本阶段不涉及新 Agent 闭环与最终 Word 产品签收。 |
+| **阶段退出门禁** | 合成基线全绿 + Schema 对齐 + 样式取证修复 + 试点 Gold 人工签核且三项正式结果全部通过 + 分模式预检通过。 |
 
 ---
 
