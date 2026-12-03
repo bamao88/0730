@@ -11,7 +11,7 @@
 
 | 计划 | 用途 |
 | --- | --- |
-| [inspect-ai-evaluation-migration-plan.md](inspect-ai-evaluation-migration-plan.md) | 规划中：Inspect AI 全仓库评测、Gold 快速对比、Prompt/Skill A/B 对比与观测层收敛的分阶段迁移计划 |
+| [inspect-ai-evaluation-migration-plan.md](inspect-ai-evaluation-migration-plan.md) | 规划中（2026-12-03 修订）：先解 Phase 0 Gold 兼容性与资产预检，再做 Phase 1 一校模板提取可对账试点，随后扩三模块与 A/B |
 | [template-harness-repair-20260923.md](template-harness-repair-20260923.md) | 实施中：阶段 0、1 完成；继续修订可靠性与最终视觉发布门，E2E / 产品验收尚未完成 |
 | [docfit-field-style-property-closure.md](docfit-field-style-property-closure.md) | 当前活跃的 style-property closure 工作，用于 handoff/fill readiness |
 | [template-field-id-vocabulary-boundary-refactor.md](template-field-id-vocabulary-boundary-refactor.md) | 全流程源对象身份的唯一实施计划；2026-09-22 起以首次判断前清单、统一切换、真实验证三步门为当前范围，Phase 0–8 保留历史 |

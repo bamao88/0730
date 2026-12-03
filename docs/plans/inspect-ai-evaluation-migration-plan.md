@@ -1,222 +1,227 @@
 # Inspect AI 全面迁移架构评估与分阶段实施计划
 
-状态: 规划中（待评审启动）
+状态: 规划中（已按 2026-12-03 实证 Review 修订，待启动 Phase 0）
 更新日期: 2026-12-03
 涉及模块: 模板提取、用户内容提取、Final Word 生成（Eval 与观测层）
 参考基线: `ARCHITECTURE.md`、`STATUS.md`、`tests/README.md`、`evals/template-extraction/stage-replay.md`
 
 ---
 
-## 1. 目标与非目标
+## 1. 目标、非目标与首期策略
 
 ### 目标
 
-将 Inspect AI（当前 `dev` 依赖已引入 `inspect-ai==0.3.292`）从“模板提取两阶段 CLI trace 查看器”升级为 DocFit 全仓库统一的**评测编排、批量实验、Prompt/Skill/Model A/B 对比、Gold 量化评分聚合与日志观测平台**：
+将 Inspect AI（当前 `dev` 依赖已锁定 `inspect-ai==0.3.292`）作为 DocFit 统一的**评测编排、日志查看与实验对比入口**，解决三模块 Eval 入口分散、缺乏批量断点续跑和跨版本量化对比的问题。
 
-1. **统一三模块 Eval 入口**：把模板提取、用户内容提取、Final Word 生成三套现有离线评分体系接入标准 Inspect `Task / Dataset / Solver / Scorer` 架构。
-2. **现有 Gold 资产一键接入与快速对比**：复用现有 accepted Gold 和离线评分内核，在运行结束后自动产出多维分数、覆盖率、硬门禁结论和跨版本 Delta 回归表。
-3. **支持批量回归与 Prompt/Skill/Model 对比**：通过 `inspect eval-set` 实现并发、断点续跑、多配置矩阵对比，并支持轻量级的“纯语义微评测”加速 Prompt/Skill 迭代。
-4. **观测层收敛评估**：在 Inspect View 与 `.eval` 日志体系成熟后，评估并有序收敛自研本地观测站 `docfit observe`（`src/docfit/observability/**`）。
+### 首期策略：先修评分基线，再做一校可对账试点
+
+2026-12-03 实证核查确认，当前推进批量评测的最大阻塞不是 Inspect 编排，而是**评分基线与本地数据资产尚未就绪**：
+
+1. **三校现有模板提取 accepted Gold 均无法通过当前评分器输入校验**：
+   - `01-hunau-undergraduate` 与 `03-pku-graduate` 的 `gold/fill-contract.gold.yaml` 仍使用已退役的 `docfit-template-fill-contract/v1`（且 `field_registry_ref.sha256` 与 `case.yaml` 不一致）；
+   - `02-njau-undergraduate` 虽为 v2 结构，但包含当前 schema 拒绝的槽位字段定义（如 `slot_id`）。
+2. **本工作区缺失部分受限资产**：`temp/manual-gold-preparation/` 缺少三份真实学生源文档，`temp/final-generation-base-packages-20260816/` 缺失 Final Word 矩阵基础包。
+
+因此，本计划**不直接铺开三模块批量与 A/B**，而是采用**“Phase 0 修基线 → Phase 1 一校模板提取可对账试点 → Phase 2 扩三模块 → Phase 3 A/B 与微评测 → 独立决策观测站退场”**的渐进路径。
 
 ### 非目标
 
 - **不替代产品 Agent Runtime**：产品主链路（`prepare-template`、`extract-student-content`、`generate-final`）继续基于 Claude Agent SDK + DocFit Harness + 确定性 DOCX Tool，不长出第二套 Agent runtime。
-- **不替代 `pytest` 单元测试**：确定性代码逻辑、OOXML 操作、schema/hash/contract 回归仍由 `pytest` 承担，保持毫秒级 CI 门禁。
-- **不重写现有离线评分引擎**：不把 `evals/template-extraction/template_extraction_eval`、`src/docfit/evals/student_content.py`、`src/docfit/evals/final_generation*.py` 推倒重来，而是通过 `@scorer` 复用。
-- **不破坏独立工程与 Gold 边界**：保持 `evals/template-extraction/` 与 `docfit` 的物理解耦，保持“Gold 绝不注入被测 Agent 运行时”的铁律。
+- **不替代 `pytest` 单元测试**：确定性代码逻辑、OOXML 操作、schema/hash/contract 回归继续归 `pytest`。
+- **不重写现有离线评分内核**：复用 `evals/template-extraction/template_extraction_eval`、`src/docfit/evals/student_content.py` 与 `src/docfit/evals/final_generation*.py`，不破坏 `evals/template-extraction/` 的独立工程边界。
+- **不以 Inspect 运行退出码代替业务质量门禁**：`inspect eval-set` 在样本质量评分失败时仍可能返回运行成功；批次是否通过必须由 DocFit 按各模块规则聚合判定。
 
 ---
 
-## 2. 现状基线与架构影响分析
+## 2. 架构影响与核心设计约束
 
-### 当前起点
-
-- 仓库已在 `pyproject.toml` 的 `dev` 依赖中固定 `inspect-ai==0.3.292`。
-- `evals/template-extraction/inspect_stages.py` 已实现最小闭环：用 `model="none"` 的 Inspect Task 通过子进程执行 `docfit prepare-template --until unit-boundary|post-unit`，校验 CLI 退出状态与 checkpoint，并将 `work/.docfit/template-agent-execution.json` 投影到 Inspect Transcript。
-- `evals/template-extraction/inspect_trace.py` 已支持将既有 CLI trace 离线导入为 `.eval` 日志并在 `inspect view` 中查看。
-
-### 全面采用 Inspect AI 对整体架构的 4 个核心影响
+### 2.1 对整体架构的 4 个实质性影响
 
 1. **产品运行时边界保持不动**
-   - 端到端和阶段回归继续采用黑盒包装（`model="none"` + subprocess 调用 `docfit` CLI），完整保留 Claude Agent SDK 的 Skill 加载、`agent_home` 隔离、permission callback、structured output 和 Harness revision loop。
-   - 仅在剥离 DOCX 物化的“单步纯语义微评测”中直接使用 Inspect 原生 `model` / `generate()`。
-2. **三套分散 Eval 编排统一，评分内核与 Gold 隔离不变**
-   - Inspect 的 `Solver`（只消费 `Sample.input`）与 `Scorer`（运行结束后才消费 `Target` / Gold）天然对齐 DocFit 的 Gold 隔离原则。
-   - 模板提取独立评测工程（`evals/template-extraction/run_eval.py`）通过子进程被 Inspect `@scorer` 调用，不把评测依赖反向耦合进主产品包。
-3. **App / CLI 层需要新增受控的“实验变量注入点”**
-   - 现有 `cli.py`、`agent_home.py`、`settings.py` 对 Skill 路径（固定从仓库 `.claude/skills/<name>` 复制）和后端模型选择（依赖环境变量 `DOCFIT_AGENT_BACKEND_ORDER`）缺乏显式实验级覆写参数。
-   - 为支撑 Inspect 的 Prompt / Skill / Model A/B 对比矩阵，需在 App 层开放受控覆写口子，且严格保持 `agent_home` 仓库外隔离与不可信输入边界（DOCX 内容绝不能控制这些参数）。
-4. **自研观测层 `docfit observe` 可逐步收敛**
-   - `src/docfit/observability/**` 当前维护了一套独立的本地 Web UI（Starlette、Uvicorn、Jinja2、SQLite、comparison/report 以及 13 个 `test_observability_*.py`）。
-   - 迁到 Inspect 后，`.eval` 日志、`inspect view`（及静态导出 `inspect view bundle`）与 `inspect_ai.log` Python API 可承接运行历史、Transcript、Span、Tool/Skill 调用、Token/耗时和多轮对比。
-   - 必须保留原观测层的隐私脱敏规则（只记录 hash、ID、计数、状态，不记录学生正文），并固定 `ViewerConfig(trust_content=False)`。
+   - 端到端与阶段评测统一用 `model="none"` 的 Inspect Task 包装产品 CLI，完整保留 Claude Agent SDK 的 Skill 加载、`agent_home` 隔离、permission callback、structured output 与 Harness revision loop。
+2. **Gold 隔离与脱敏必须在第一批真实数据上线时落地**
+   - 实测 Inspect AI `0.3.292`：**`Solver` 可以读取 `state.target` 和 `state.metadata`，且两者都会被序列化写入 `.eval` 日志**；原生 `generate()` 会将输入写入模型事件；`ViewerConfig(trust_content=False)` 仅控制前端显示，不阻止原始敏感信息进入日志；现有 `evals/template-extraction/inspect_stages.py` 也已将本机绝对路径 `task_root` 写入 transcript。
+   - 因此，**不能把 Gold 路径、Gold 摘要、学生正文或本机绝对路径放入 `Sample.input`、`Sample.target`、`Sample.metadata` 或 `transcript()`**。
+   - 标准做法：`Sample` 只携带不敏感的 `case_id`；`@scorer` 在产物生成后，通过 **Solver 不可见的独立本地清单**按 `case_id` 解析 Gold 路径；脱敏校验必须覆盖完整 `.eval` 日志、失败异常栈以及 `inspect view bundle` 导出包。
+3. **统一评测入口，但保留各模块的执行机制与发布规则**
+   - **Final Word 生成**：`src/docfit/evals/final_generation.py` 现有 Eval 自行执行 `generate` 并将 `quality` 绑定同一轮 DOCX/PDF。首版让 Inspect **单次调用**现有 `eval --suite final-generation` 并直接呈现该轮报告，避免 Solver 生成一次、Scorer 又生成并评价第二份产物。
+   - **门禁与矩阵规则归属 DocFit**：
+     - 用户内容提取：`student-002` 为 `required`，`student-001/003` 为 `trend_only`（见 `evals/student-content-extraction/case-inventory.yaml`）；
+     - Final Word 生成：3×3 矩阵仅 NJAU 三组具备质量 Gold，无 Gold 组合不能标记 `releasable=true`（见 `evals/final-generation/README.md`）；
+     - 汇总报告必须保留原始 `verdict`、分母和缺失/不可评分样本，不把 `UNKNOWN` 或 `INPUT_ERROR` 吞并成普通失败或忽略项。
+4. **先定义不可变运行清单（Run Manifest），再谈续跑与 A/B**
+   - 仅按 `task_name/sample_id` 建目录无法隔离不同实验变体和失败重试。
+   - 必须把**产品代码版本（git commit/dirty 标记）、输入 hash、实验配置、评分器版本、Gold revision** 写入不可变的 `run-manifest.json`，以清单摘要隔离运行目录与日志目录；**只有同一清单才允许续跑**。
+   - 并发需同时约束任务数与每任务样本数，试点阶段从 `--max-tasks 1 --max-samples 2` 起步。
+   - **A/B 范围与约束**：
+     - 模型/后端对比首版直接复用 `src/docfit/app/settings.py` 现有后端与模型环境变量，固定每组后端并在 trace 中记录**实际生效的模型**；
+     - Skill 对比仅限于模板提取（`src/docfit/app/student_content_fill.py` 当前明确 `skills=[]`、`disallowed_tools=[..., "Skill"]`，使用内建 `system_prompt`）。
+
+### 2.2 自研观测站 `docfit observe` 与 SDK Transcript 隔离的解耦
+
+- `src/docfit/observability/transcript.py` 中的 `SDKTranscriptManager` 和 `isolated_sdk_environment` 被产品运行时（如 `student_content_fill.py`）直接依赖，用于每次尝试的 `CLAUDE_CONFIG_DIR` 隔离与清理。
+- 因此，**`docfit observe` Web UI 的退场必须作为独立决策**，不能一刀切删除整个 `src/docfit/observability/`；即便未来下线本地 Web UI，也必须保留并独立维护 SDK transcript 隔离与清理能力。
 
 ---
 
 ## 3. 分层修改清单
 
-| 责任层 | 涉及路径 | 修改内容 | 改动量级 |
+| 责任层 | 涉及路径 | 修改内容 | 所属阶段 |
 | --- | --- | --- | --- |
-| **App / CLI 与配置层** | `src/docfit/app/cli.py`、`src/docfit/app/agent_home.py`、`src/docfit/app/settings.py`、`src/docfit/app/prepare_template.py` | 1. 增加实验级覆写参数：`--skill-dir`（外部 Skill 目录覆写，仍走 content-hash + 仓库外 staging 隔离校验）、`--backend` / `--model`（显式选择后端或模型）。<br>2. 将实验元数据（`skill_digest`、`skill_variant`、`backend`、`model`）写入 trace JSON。 | 小—中 |
-| **Trace 投影层** | `evals/template-extraction/inspect_trace.py`（可提炼为共享工具模块） | 补充用户内容提取（`work/agent-evidence.json`）与 Final Word 生成的 trace 投影函数，统一走白名单脱敏，不输出文档原文。 | 小 |
-| **Eval Dataset 与 Task 层** | `evals/template-extraction/`、`evals/student-content-extraction/`、`evals/final-generation/` | 1. 将三校全集、0820 六单元、`case-inventory.yaml`、final-generation cases 与 3×3 矩阵转为 Inspect `Dataset`。<br>2. 新增三模块端到端 Task、模板提取分阶段批量 Task、以及纯语义微评测 Task。 | 中 |
-| **Gold Scorer 层** | 各模块 Inspect `@scorer` 适配代码 | 包装现有三套离线评分器，把 JSON 报告中的 verdict、总分、分项分、覆盖率、核心 issues 映射到 Inspect 多维 `Score`。 | 中 |
-| **对比与报表脚本** | `evals/` 下的轻量对比脚本 | 基于 `inspect_ai.log.read_eval_log()`，实现 `baseline.eval` vs `candidate.eval` 的多维 Delta 回归表生成（Markdown / JSON）。 | 小 |
-| **观测层收敛（后期）** | `src/docfit/observability/**`、`pyproject.toml`、`tests/unit/test_observability_*.py` | 确认 `inspect view` 完全覆盖本地调试与对比需求后，再评估下线 `docfit observe` 及其 `starlette`/`uvicorn`/`Jinja2` 依赖。 | 中（Phase 3 决策） |
-| **文档与守卫测试** | `tests/README.md`、`evals/template-extraction/stage-replay.md`、`tests/contract/` | 增加 Gold 零泄漏守卫、隐私脱敏守卫、并发 `task_root` 隔离测试，并同步测试入口文档。 | 小 |
+| **Gold 基线与资产预检** | `evals/template-extraction/cases/`、`evals/` 预检脚本 | 保留历史 accepted Gold；为一校建立与当前合同兼容的新 Gold revision 并完成自比对/负例核验；新增三模块本地资产预检（缺包明确报阻塞）。 | Phase 0 |
+| **安全投影与不可变运行清单** | `evals/template-extraction/inspect_stages.py`、`inspect_trace.py`（及共享工具） | 移除 transcript 中的本机绝对路径；实现 `run-manifest.json` 隔离目录与同清单续跑；实现 `Sample` 仅传 `case_id` + Scorer 独立查 Gold；补全 `.eval` 与异常栈脱敏检查。 | Phase 1 |
+| **模板提取试点 Task & Gold Scorer** | `evals/template-extraction/` | 补齐 `case_id -> source` 独立清单；通过子进程封装 `run_eval.py` 为 `@scorer`（输出原始 `verdict`、总分、双视角分、8 分项、双覆盖率、失败 Top N）；接入一校真实产物对账。 | Phase 1 |
+| **三模块统一接入与门禁聚合** | `evals/student-content-extraction/`、`evals/final-generation/`、`evals/` 聚合器 | 接入用户内容提取与 Final Word 生成（单次调用现有 Eval）；实现 DocFit 侧批次门禁聚合（区分 `required`/`trend_only`、有/无 Gold、`UNKNOWN`/`INPUT_ERROR`）。 | Phase 2 |
+| **受控实验注入与 A/B 对比** | `src/docfit/app/agent_home.py`、`settings.py`、`cli.py`、`evals/compare_logs.py` | 固定后端并记录实际生效模型；为模板提取增加受控 `--skill-dir` 覆写；搭建基于合成/脱敏阅读包的纯语义微评测；实现 `read_eval_log` Delta 对比脚本。 | Phase 3 |
+| **观测站退场评审（独立）** | `src/docfit/observability/**`、`pyproject.toml` | 独立核对实时调试/历史能力与 `inspect view` 差距；确保 `transcript.py` 隔离与清理能力不受影响后再决策是否下线 Web UI。 | 独立决策 |
 
 ---
 
-## 4. Inspect AI 关键能力接入设计
+## 4. 分阶段迁移计划、任务拆解与验收标准
 
-### 4.1 批量化回归与并发隔离（`inspect eval-set`）
-
-- 使用 `inspect eval-set` 批量调度三校模板提取、`minimal-units-0820` 六单元、用户内容提取 inventory、或 Final Word 3×3 矩阵。
-- **隔离约定**：每个 `Sample` 必须使用唯一 `task_root`（如 `<run_root>/<task_name>/<sample_id>`），禁止多样本共享同一输出目录。
-- **并发与续跑**：通过 `--max-samples` 限制并发度（建议初始值 `2`，保护 Docker LibreOffice 渲染和模型 API 限流）；利用 `eval-set` 内置重试与断点续跑避免重复消耗已通过样本的 token。
-
-### 4.2 单元测试边界与 Prompt / Skill / Model 双轨对比
-
-- **确定性代码单测**：继续由 `pytest` 负责，不迁入 Inspect。
-- **轨道 A — 黑盒产品闭环对比（真实 E2E / 阶段对比）**：
-  - 使用 `model="none"` 的 Inspect Task 调用 `docfit` CLI，通过 `-T skill_dir=...` / `-T backend=...` / `-T model=...` 形成参数矩阵，对比真实 Harness 闭环下的通过率、revision 次数、耗时、Token 和 Gold 分数。
-- **轨道 B — 单步纯语义微评测（高频 Prompt / Skill 快速迭代）**：
-  - 输入已固化的 `document_map`（`unit-boundary`）或 `unit reading packet`（`post-unit`），直接使用 Inspect 原生 `model` + 结构化输出测试不同 Skill/Prompt 文本或底座模型。
-  - 跳过 Claude Code CLI 冷启动与 DOCX 物化/渲染开销，快速筛选优胜 Prompt/Skill 变体，再回到轨道 A 验证真实 E2E 闭环。
-
-### 4.3 现有 Gold 资产接入与快速对比
-
-1. **模板提取 Gold（`evals/template-extraction/cases/*/gold/`）**
-   - **补齐输入映射**：当前 `cases/*/case.yaml` 只绑定输出 Gold 真值，未直接声明原始学校输入路径。新增一份轻量的 `eval-dataset.yaml`（只记录 `case_id -> source_template + school_requirements + field_registry + case_yaml` 及其 hash），不改动 accepted Gold 目录。
-   - **Scorer 映射**：`Solver` 产出 `output/final-template.docx` 与 `output/fill-contract.yaml` 后，`@scorer` 通过子进程调用 `evals/template-extraction/run_eval.py`，解析 `template-extraction-eval-report.json`，输出多维 `Score`：
-     - `verdict`（`PASS` / `FAIL` / `UNKNOWN` 硬门禁）
-     - `total_score`、`protected_score`（/50）、`slot_score`（/50）
-     - 8 个细项分、`responsibility_coverage`、`analysis_coverage`
-     - `explanation` / `metadata` 记录失败 Top N 与报告文件路径。
-   - **中间阶段对比**：针对 `minimal-units-0820` 等无最终 Gold 的阶段包，接 `stage-replay` reference proof 作为阶段 `@scorer`（比对 `unit_count`、`unit_id` 集合与 `source_span` 覆盖率）。
-2. **用户内容提取 Gold（`evals/student-content-extraction/case-inventory.yaml`）**
-   - 直接读取 `case-inventory.yaml` 生成 Inspect `Dataset`；`Solver` 执行 `docfit extract-student-content`（不带 `--eval`），`@scorer` 执行 `docfit eval-student-content --json`，将 8 个评分维度映射为 Inspect 多维 `Score`（严格不记录学生正文）。
-3. **Final Word 生成 Gold（`evals/final-generation/`）**
-   - 将带 `expected.quality.gold_docx` 的 release cases 与 3×3 组合矩阵转为 `Dataset`，`@scorer` 复用 `input / style / generate / quality` 检查结果，输出 `check_status`、`quality_status`、`release_status`、`releasable` 与 Gold 差异指标。
-4. **跨版本快速 Delta 对比**
-   - 除 `inspect view` 原生并排对比外，通过 `read_eval_log()` 脚本输入 `baseline.eval` 与 `candidate.eval`，自动输出按 case 和分项维度展开的 Delta 回归表（提升项、退步项、硬门禁变化、耗时与 Token 变化）。
+> **验收分层约定**：每一阶段按四类证据分开记录，不得混淆：
+> 1. **评分对账与契约（`logic/contract`）**：单测、守卫测试、原 CLI 与 Inspect 评分完全一致；
+> 2. **真实回放（`real replay`）**：基于真实历史产物或固化输入的离线回放与脱敏核查；
+> 3. **Agent 闭环（`E2E agent loop`）**：真实 live Agent 运行、收到 Harness 反馈并完成修订；
+> 4. **最终产物验收（`product acceptance`）**：最终 DOCX、fill-contract、evidence/report 人工可用性确认。
 
 ---
 
-## 5. 架构红线与风险控制
+### Phase 0（前置阻塞解除）：评分基线兼容与资产预检
 
-1. **Gold 零泄漏**：Gold 路径、Gold 摘要与 `case.yaml` 只允许存在于 `Sample.metadata` 或 `Target` 中供 `@scorer` 读取，绝不进入 `Sample.input` 或 `Solver` 传给 `docfit` CLI 的参数。
-2. **隐私与不可信内容防线**：真实学生正文、DOCX 原始文本不得写入 Inspect `transcript()`、`Sample.input`、`Score.explanation`；所有 Inspect Task 固定 `ViewerConfig(trust_content=False)`。
-3. **保持 `evals/template-extraction` 物理解耦**：Inspect `@scorer` 仅通过子进程调用独立 `run_eval.py` 并解析 JSON 报告，不把独立评测包合并进主工程依赖。
-4. **先稳用、再减负**：在 Phase 1 与 Phase 2 稳定运行并完成真实迭代验证前，不得删除 `src/docfit/observability/`。
-
----
-
-## 6. 分阶段迁移计划、任务拆解与验收标准
-
-> **验证层级约定**（沿用 `AGENTS.md`）：每个阶段分别验收 `logic/contract`（单测/契约/守卫）、`real replay`（真实输入与已有产物回放）、`E2E agent loop`（真实 live Agent 运行闭环）与 `product acceptance`（人工验收），不以局部单测通过代替真实链路验收。
-
----
-
-### Phase 1：统一 Eval 骨架与 Gold 快速对比闭环
-
-**阶段目标**：不动或极少动产品运行时，先打通三模块的 Inspect `Dataset + Solver + Gold Scorer`，实现批量运行和 `inspect view` 多维 Gold 评分查看。
+**阶段目标**：在不改产品运行时的前提下，先让至少一校的模板提取 Gold 与当前评分器完全兼容，并建立三模块资产可用性预检，消除 `INPUT_ERROR` 与静默缺包。
 
 #### 迁移任务
 
-- **T1.1 补齐模板提取 Dataset 清单**
-  - 在 `evals/template-extraction/` 新增标准数据集清单（如 `inspect_datasets.yaml`），分别声明：
-    - 三校完整 Gold case 集合（`01-hunau-undergraduate`、`02-njau-undergraduate`、`03-pku-graduate` 对应的原始学校输入模板、可选学校要求、Field Registry 与 `case.yaml` 映射）；
-    - `minimal-units-0820` 六单元阶段回归集合。
-  - 确保 accepted Gold 目录文件及 hash 零改动。
-- **T1.2 封装三套现有离线 Eval 为 Inspect `@scorer`**
-  - 模板提取 Scorer：子进程调用独立 `evals/template-extraction/run_eval.py`，解析 `template-extraction-eval-report.json`，输出多维 `Score`（`verdict`、`total_score`、`protected_score`、`slot_score`、8 分项、双覆盖率、失败 Top N）。
-  - 用户内容提取 Scorer：调用 `docfit eval-student-content --json`，输出 8 维度 `Score`（全量脱敏，无原文）。
-  - Final Word 生成 Scorer：复用 `eval --suite final-generation` 的 `input/style/generate/quality` 检查，输出 `check_status`、`quality_status`、`release_status`、`releasable`。
-  - 模板提取阶段 Scorer：在现有 `checkpoint_outcome` 基础上，支持可选 reference proof 比对（`unit_count`、`unit_id` 集合、`source_span` 覆盖率）。
-- **T1.3 构建三模块批量 Inspect Tasks**
-  - 扩展 `evals/template-extraction/inspect_stages.py`（或拆分为 `inspect_tasks.py`）：支持单样本、0820 多单元批量、三校完整 `prepare-template -> Gold Scorer` 端到端 Task，以及“纯离线对已有 Actual 目录评分”的 Replay Task。
-  - 新增 `evals/student-content-extraction/inspect_tasks.py`（读取 `case-inventory.yaml`）。
-  - 新增 `evals/final-generation/inspect_tasks.py`（支持 `--case` 与 3×3 组合矩阵）。
-  - 所有 Task 强制按 `sample.id` 分配独立 `task_root`，并固定 `ViewerConfig(trust_content=False)`。
-- **T1.4 守卫测试与文档更新**
-  - 新增契约测试：验证 `Sample.input` 不含 Gold 路径/内容、Solver 命令行参数不含 Gold 路径、并发样本 `task_root` 互不冲突、脱敏输出不含正文泄露。
+- **T0.1 建立一校兼容当前合同的模板提取 Gold Revision**
+  - 完整保留历史 accepted Gold 快照与评审记录，不原地覆盖历史文件。
+  - 选定首期试点学校（建议优先 `01-hunau-undergraduate` 或 `02-njau-undergraduate`），升级其 `fill-contract.gold.yaml`、`case.yaml` 及绑定 hash，使其符合当前 `Fill Contract v2`、`Registry v0.5` 与 `evals/template-extraction/template_extraction_eval/contracts.py` 校验规则。
+  - 用独立 `run_eval.py` 完成两类核验：
+    1. **自比对（Gold vs Gold）**：必须返回 `PASS`（100 分，覆盖率 100%）；
+    2. **已知负例（如原始未清理模板哨兵或受控破坏样本）**：必须准确返回 `FAIL` 且定位到预期维度，不出现 `INPUT_ERROR`。
+- **T0.2 补齐三模块本地资产预检入口**
+  - 提供统一的只读预检脚本/命令，在运行任何 Inspect Task 前检查：
+    - 模板提取：试点学校原始输入模板、可选学校要求、Registry、Gold revision 与 hash 是否齐全且通过 `contracts.py` 预检；
+    - 用户内容提取：`case-inventory.yaml` 中 `student-001/002/003` 源文档与 Gold 包是否存在（缺失时明确报告 `BLOCKED: missing_local_assets`）；
+    - Final Word 生成：`base_packages` 与 NJAU quality gold 是否就绪（缺失时明确报告阻塞，不静默跳过）。
 
 #### 验收标准
 
-| 验证层级 | 验收判据 |
+| 验证维度 | 验收判据 |
 | --- | --- |
-| **`logic/contract`** | 1. `uv run ruff check src tests`、`uv run mypy src`、`uv run pytest -q` 全绿。<br>2. 新增 Inspect Dataset/Scorer/守卫测试通过：覆盖 `PASS`、`FAIL`、`UNKNOWN`、`INPUT_ERROR` 四类评分映射，以及 Gold 零泄漏和 `task_root` 隔离断言。<br>3. `evals/template-extraction` 独立工程的 `uv run pytest -q` 与 `uv lock --check` 全绿，未引入对 `docfit` 的反向依赖。 |
-| **`real replay`** | 1. 使用 S00–S13 合成样本或已有 Actual 产物运行模板提取离线 Gold Scorer Task，`.eval` 中的总分、双视角分、八分项与直接运行 `run_eval.py` 的 JSON 报告完全一致。<br>2. 对已有学生提取产物（如 `student-002`）与已有 Final Word 生成产物运行离线 Scorer Task，分数和 verdict 与既有 CLI 报告完全一致，且 `.eval` 中无学生正文泄露。 |
-| **`E2E agent loop`** | 1. 通过 `inspect eval` / `inspect eval-set` 至少跑通一组多样本批量任务（例如 `minimal-units-0820` 的 `01-cover` + `02-integrity-statement` 并发 `--max-samples 2`），确认两样本目录隔离、`inspect view` 可同时查看 Transcript 与评分结果。<br>2. 至少跑通 1 个完整带 Gold 评分的真实 case（如模板提取 1 校或用户内容提取 `student-002`），验证“产品 CLI 执行 -> 自动 Gold 评分 -> `.eval` 落盘 -> `inspect view` 展示”端到端闭环。 |
-| **退出门禁** | 不再需要人工手工拼接 `prepare-template` 和 `run_eval.py` 命令即可在 `inspect view` 中看到单次/批量运行的完整多维 Gold 分数与失败归因。 |
+| **评分对账与契约** | 1. 试点学校新 Gold revision 通过 `evals/template-extraction` 独立工程 `uv run pytest -q` 与 `run_eval.py` 自比对（退出码 `0`，`verdict == PASS`）。<br>2. 已知负例运行 `run_eval.py` 返回 `FAIL`（退出码 `2`），不触发 `INPUT_ERROR`（退出码 `3`）。<br>3. 资产预检对缺失的学生源文档与 Final Word 基础包输出明确结构化阻塞报告。 |
+| **真实回放** | 使用该试点学校的一份已有真实 Actual 产物运行 `run_eval.py`，可产出合法 JSON/Markdown 报告（无 `INPUT_ERROR`）。 |
+| **Agent 闭环 / 产物验收** | 本阶段不涉及新 Agent 闭环与最终产品签收（明确标注 `not_applicable`）。 |
+| **阶段退出门禁** | 至少 1 所学校的模板提取 Gold 可被当前 `run_eval.py` 稳定评分（自比对 PASS + 负例 FAIL + 已有真实产物可评分）。 |
 
 ---
 
-### Phase 2：实验注入点与 Prompt / Skill / Model A/B 对比体系
+### Phase 1（首期最小试点）：一校模板提取 Inspect 试点、隔离与脱敏上线
 
-**阶段目标**：让团队可以低成本、可复现地对比不同 Skill 版本、Prompt 策略和底座模型（如 MiniMax vs Kimi），并用自动化 Delta 报告驱动迭代决策。
+**阶段目标**：先将范围收敛为**一校模板提取可对账试点**，把 Gold 零泄漏、脱敏检查、不可变运行清单续跑和 CLI/Inspect 对账一次做扎实，验证通过后再横向扩展。
 
 #### 迁移任务
 
-- **T2.1 App / CLI 受控实验注入点**
-  - `src/docfit/app/agent_home.py`：支持可选 `skill_overrides: Mapping[str, Path]`，允许用指定目录替换默认 `.claude/skills/<name>`，仍强制执行 symlink 拒绝、content-hash 命名与仓库外隔离校验（`assert_isolated_agent_home`）。
-  - `src/docfit/app/settings.py` & `cli.py`：为 `prepare-template` 与 `extract-student-content` 增加受控参数 `--skill-dir`、`--backend`、`--model`（或规范化实验环境变量），并在 trace 中记录 `skill_digest`、`experiment_label`、`backend`、`model`。
-  - 确保这些参数只能来自 CLI/宿主配置，绝不可由 DOCX/PDF 输入数据触发。
-- **T2.2 搭建模板提取“纯语义微评测”Task（轨道 B）**
-  - 针对 `unit-boundary`（固化 `document_map` + 页面证据）与 `post-unit`（固化 `unit reading packet`），新增直接调用 Inspect 原生 `model` + structured output 的轻量评测 Task。
-  - 支持直接切换不同 system prompt / `SKILL.md` / `references/*.md` 文本变体和不同模型，跳过 Claude Code CLI 启动与 DOCX 物化开销。
-  - 配对轻量语义 Scorer（如边界覆盖率、字段归类准确率、schema 合法率）。
-- **T2.3 `inspect eval-set` 矩阵配置与 Baseline-vs-Candidate Delta 对比脚本**
-  - 提供标准化的 `eval-set` 运行入口/配置模板，支持一键跑多组实验（如 `baseline Skill` vs `candidate Skill`，或 `minimax` vs `kimi`）。
-  - 编写基于 `inspect_ai.log.read_eval_log()` 的对比脚本（如 `evals/compare_logs.py`），输入两份 `.eval`（或两个 log 目录），输出 Markdown + JSON 回归对比报告：
-    - 顶层指标变化（总分、双视角分、通过率、硬门禁变化）；
-    - 逐 case / 逐分项 Delta（明确标注退步项与新增通过项）；
-    - 运行成本对比（平均耗时、Token 消耗、Harness feedback/revision 次数）。
+- **T1.1 清理现有适配器绝对路径并落盘不可变 Run Manifest**
+  - 清理 `evals/template-extraction/inspect_stages.py` 写入 transcript 的本机绝对路径（改写相对任务标识或摘要）。
+  - 定义不可变的 `run-manifest.json`（包含代码版本/git SHA、输入文件 SHA256、实验配置摘要、评分器版本、Gold revision SHA256），按清单摘要隔离输出目录与 `.eval` 日志目录；明确仅在同一清单下允许续跑。
+- **T1.2 Gold 零泄漏隔离与独立 Scorer 清单**
+  - `Sample` 仅包含不敏感的 `case_id`（`Sample.input`、`Sample.target`、`Sample.metadata` 均不包含 Gold 路径、Gold 摘要或原始文档正文）。
+  - `@scorer` 在产物生成后，从 Solver 不可见的独立本地映射清单按 `case_id` 查找对应 `case.yaml`，通过子进程调用独立 `evals/template-extraction/run_eval.py`，将 JSON 报告完整映射为 Inspect 多维 `Score`（保留原始 `verdict`、`total_score`、`protected_score`、`slot_score`、8 分项、双覆盖率、失败 Top N），且正确呈现 `FAIL`、`UNKNOWN` 和 `INPUT_ERROR` 不可评分样本。
+- **T1.3 一校模板提取试点 Task + 0820 阶段隔离回归**
+  - 新增模板提取试点 Task：
+    - 离线评分模式（直接对已有 Actual 目录评分，用于与原 CLI 逐字段对账）；
+    - 完整端到端模式（`model="none"` 调用 `docfit prepare-template` → `@scorer` 评 Gold）。
+  - 扩展 0820 六单元阶段 Task：验证 `--max-tasks 1 --max-samples 2` 并发下的 `task_root` 隔离与 checkpoint 检查。（注：0820 六单元在具备同源、版本绑定且已接受的 `reference proof` 并支持逐单元 `source_entry_id + span` 核对前，不宣称其具备边界质量评分能力。）
+- **T1.4 脱敏与隔离守卫测试**
+  - 编写自动扫描测试，检查完整 `.eval` 日志（含 `samples`、`events`、`metadata`、`target`）、失败异常栈和 `inspect view bundle` 导出包：
+    - 无本机绝对路径泄露；
+    - 无 Gold 路径或 Gold 摘要出现在 `Sample.input` 或 Solver 参数中；
+    - 无测试夹具中的敏感正文 sentinel 字符串或 API key。
 
-#### 验收标准
+#### 验收标准（首期退出条件）
 
-| 验证层级 | 验收判据 |
+| 验证维度 | 验收判据 |
 | --- | --- |
-| **`logic/contract`** | 1. 新增单测覆盖 `--skill-dir` 仓库外隔离校验（拒绝仓库内非法路径、拒绝 symlink）、不同 Skill 内容生成不同 `agent_home` hash、trace 正确记录 `skill_digest` / `backend` / `model`。<br>2. `compare_logs.py` 单测通过：能正确计算多维分数 Delta、识别硬门禁从 `PASS -> FAIL` 的退步、处理缺失样本或 `UNKNOWN` 状态。 |
-| **`real replay`** | 1. 使用两组已保存的 `.eval` 日志运行 `compare_logs.py`，产出的 Markdown/JSON 回归表准确无误。<br>2. 使用已固化的 `unit reading packet` 跑通纯语义微评测 Task，确认跳过 DOCX 物化且能产出结构化评分。 |
-| **`E2E agent loop`** | 1. 使用 `inspect eval-set` 对同一组真实样本（如 `01-cover` + `04-paper-body`）执行一次完整的 A/B 对比（例如两版 Skill 或两个模型/后端），两份 `.eval` 均成功落盘。<br>2. 在 `inspect view` 中可并排对比两组实验的评分与 Transcript，且 `compare_logs.py` 生成可直接用于评审的 Delta 回归表。 |
-| **退出门禁** | 修改任一 `SKILL.md` 或切换模型时，可以在 1 条命令内完成多样本 A/B 对比并产出量化 Delta 报告，且无任何仓库配置污染。 |
+| **评分对账与契约** | 1. 一校真实产物分别用原 `run_eval.py` 与 Inspect 试点 Task 评分，原始 `verdict`、总分、双视角分、8 分项与双覆盖率 **100% 对账一致**。<br>2. 已知失败样本（`FAIL`）和不可评分样本（`UNKNOWN` / `INPUT_ERROR`）在 `.eval` 和 `inspect view` 中准确呈现，不被吞并或误报为通过。<br>3. 脱敏与隔离守卫测试通过（覆盖完整 `.eval`、失败异常与 `inspect view bundle`）。<br>4. 全仓 `ruff`、`mypy`、`pytest` 及 `evals/template-extraction` 独立测试全绿。 |
+| **真实回放** | 1. 使用一校已有真实 Actual 产物完成离线对账回放。<br>2. 人为中断一组多样本任务后，以同一 `run-manifest.json` 续跑，验证**仅重跑未完成样本**；修改配置生成新清单时，验证**不误复用旧目录/旧结果**。 |
+| **Agent 闭环** | 1. 以 `--max-tasks 1 --max-samples 2` 跑通 0820 多单元真实 Agent 阶段任务，确认并发目录隔离、transcript 可见阶段耗时/工具调用/Harness feedback 与修订记录。<br>2. 在资产与凭据就绪条件下，跑通至少 1 次试点学校的完整 `prepare-template` → Gold Scorer 闭环并记录实际修订情况。 |
+| **最终产物验收** | 明确标注当前仅完成评测基础设施对账，不替代学校模板人工产品签收。 |
+| **首期退出门禁** | **一校真实产物用原 CLI 和 Inspect 对账一致 + 已知失败和不可评分样本正确呈现 + 中断后仅续跑同配置未完成样本 + 共享日志通过脱敏检查**。达到此门禁后才启动 Phase 2。 |
 
 ---
 
-### Phase 3：全模块 Trace 投影与观测层收敛
+### Phase 2：三模块统一接入与 DocFit 侧门禁聚合
 
-**阶段目标**：将用户内容提取和 Final Word 生成的运行可观测性统一到 Inspect Transcript，在验证 `inspect view` 完全覆盖本地调试需求后，决定是否退役 `docfit observe` 以降低维护成本。
+**阶段目标**：在 Phase 1 试点稳定后，将模板提取其余两校、用户内容提取与 Final Word 生成接入同一套 Inspect 规范，并由 DocFit 侧统一判定批次门禁。
 
 #### 迁移任务
 
-- **T3.1 共享 Trace 投影层**
-  - 将 `evals/template-extraction/inspect_trace.py` 提炼为三模块共享的 trace 投影工具。
-  - 新增用户内容提取（`work/agent-evidence.json` + inventory 统计）与 Final Word 生成（`generate-final` receipt + 渲染/验证摘要）的投影函数，接入 Phase 1 对应的 Inspect Tasks。
-- **T3.2 隐私审计与静态评审包归档**
-  - 审计三模块生成的 `.eval` 日志，确保学生论文正文、敏感路径、API 凭据零泄露。
-  - 验证 `inspect view bundle` 静态导出流程，确认不启动本地 Python 服务也可把一次评测结果打包给评审者查看。
-- **T3.3 `docfit observe` 退场评估与清理（需显式 Go/No-Go 评审）**
-  - 对照 `src/docfit/observability/` 的现有功能清单与 `inspect view` 能力做差距核对：
-    - 若仅用于开发者本地调试且 `inspect view` 已完全覆盖：制定清理 PR，移除 `docfit observe` 命令、`src/docfit/observability/`、对应 `test_observability_*.py` 以及不再需要的 `starlette`/`uvicorn`/`Jinja2` 依赖。
-    - 若仍有产品侧内置 Web 观测需求：保留最小后端或明确将其冻结为独立可选能力，不再重复开发对比视图。
-- **T3.4 文档与入口收口**
-  - 更新 `README.md`、`STATUS.md`、`tests/README.md`、`docs/docfit-02-testing-and-iteration.md` 及各模块 Eval README，将 Inspect AI 晋升为正式评测与观测入口，归档本迁移计划。
+- **T2.1 补齐模板提取其余两校 Gold Revision 与 0820 Reference Proof（按需）**
+  - 按 Phase 0 同样流程将剩余两校升级到兼容当前合同的新 Gold revision 并完成自比对与负例核验。
+  - 若需对 0820 六单元做边界质量评分，先固化同源、版本绑定且已接受的 `reference proof`，Scorer 必须**逐单元核对 `source_entry_id + span`**，禁止仅凭单元数量和总覆盖率判通过。
+- **T2.2 接入用户内容提取与 Final Word 生成 Inspect Tasks**
+  - **用户内容提取**（`evals/student-content-extraction/inspect_tasks.py`）：前置资产预检；Solver 跑 `docfit extract-student-content`，Scorer 跑 `docfit eval-student-content --json`（严格脱敏，零学生正文进入 `.eval`）；保留 `student-002=required`、`student-001/003=trend_only` 标签。
+  - **Final Word 生成**（`evals/final-generation/inspect_tasks.py`）：前置资产预检；**单次调用**现有 `docfit eval --suite final-generation`（不拆成两次生成），直接将该轮的 `check_status`、`generate_status`、`quality_status`、`release_status`、`releasable` 映射进 Inspect `Score`；严格区分有 quality Gold 的 NJAU 组合与无 Gold 组合。
+- **T2.3 DocFit 侧批次门禁聚合器**
+  - 编写聚合脚本读取 `.eval` 日志，按 DocFit 业务规则输出批次级结论：
+    - 保留原始 `verdict`、样本分母、缺失/阻塞/不可评分样本数；
+    - 区分 `required` 失败（阻断）与 `trend_only` 失败（记录不阻断）；
+    - 不以 `inspect eval-set` 退出码 `0` 作为质量门禁通过。
 
 #### 验收标准
 
-| 验证层级 | 验收判据 |
+| 验证维度 | 验收判据 |
 | --- | --- |
-| **`logic/contract`** | 1. 三模块 trace 投影器均有完整单元测试（含非法 schema 拒绝与隐私字段剥离断言）。<br>2. 隐私审计测试扫描生成的 `.eval` 归档，断言不包含测试夹具中的敏感正文 sentinel 字符串和任何 API key。<br>3. 若执行 `docfit observe` 清理，全仓 `uv run ruff check src tests`、`uv run mypy src`、`uv run pytest -q` 及 `uv run docfit doctor` 全部通过，无残留死引用。 |
-| **`real replay`** | 1. 三模块各自的真实历史产物/trace 均可离线导入为 `.eval`，并在 `inspect view` 及 `inspect view bundle` 静态包中正常展开阶段耗时、Tool/Skill 调用、权限事件与评分结果。 |
-| **`E2E agent loop` / 评审门** | 1. 完成至少 1 轮基于 Inspect AI 的真实研发迭代（如一次 Skill 优化或模型对比），团队成员确认 `inspect view` + Delta 报告已完全满足日常排障与回归评审需求，再签发 `docfit observe` 退场 Go 结论。 |
-| **退出门禁** | 三模块评测与观测统一收敛到 Inspect AI，文档与当前实现一致，无双轨维护负担。 |
+| **评分对账与契约** | 1. 三模块 Inspect 评分结果与各自原生 CLI 报告逐字段对账一致；Final Word 确认单次运行只生成 1 份产物。<br>2. 批次聚合器单测覆盖：`required` 失败阻断、`trend_only` 失败不阻断、无 quality Gold 组合 `releasable=false`、`eval-set` 成功但质量失败时聚合器正确判 `FAIL`。 |
+| **真实回放** | 在本地资产齐全环境下，三模块各自至少完成 1 次真实历史产物回放与脱敏扫描（缺资产时预检明确报 `BLOCKED`）。 |
+| **Agent 闭环** | 模板提取三校、用户内容提取 `student-002`、Final Word `student-001-njau-complete-debug` 在资产就绪后分别完成真实闭环验证，记录实际 feedback/revision 证据。 |
+| **最终产物验收** | 对 Final Word 完整运行提供生成的 DOCX 链接并标注 `release_status`/`releasable`，由人工确认最终产物状态。 |
 
 ---
 
-## 7. 推进纪律
+### Phase 3：受控 A/B 对比、纯语义微评测与 Delta 回归报告
 
-1. **逐阶段闭合**：Phase 1 的 Gold Scorer 与批量回归未在真实样本上跑通前，不急于进入 Phase 2 的大规模矩阵实验；Phase 2 未经过真实迭代验证前，不提前删除 `docfit observe`。
-2. **小步提交**：每个子任务（如 T1.1、T1.2、T2.1）独立形成内聚 commit，附带对应层级的测试结果，不把跨阶段大改动混在单个提交中。
-3. **结论回流**：各阶段完成后，将长期稳定的命令、入口和契约提升到 `tests/README.md`、各模块 Eval `README.md` 或 `ARCHITECTURE.md`，本计划完成后按 `docs/plans/README.md` 规则归档。
+**阶段目标**：在三模块稳定运行的基础上，引入低成本、可复现的模型/后端与模板提取 Skill A/B 对比，以及高速纯语义微评测。
+
+#### 迁移任务
+
+- **T3.1 受控实验配置与 Trace 元数据**
+  - **模型/后端 A/B（首版复用现有机制）**：通过 `src/docfit/app/settings.py` 现有后端与模型环境变量固定每组实验后端，确保 trace 明确记录**实际生效的 backend 与 model**（而不是只记默认配置）。
+  - **模板提取 Skill A/B（仅限模板提取）**：在 `src/docfit/app/agent_home.py` 与 `prepare-template` CLI 增加受控 `--skill-dir` 覆写（强制走仓库外 staging、symlink 拒绝与 content-hash 命名），将 `skill_digest` 与 `experiment_label` 写入 trace 和 `run-manifest.json`。用户内容提取保持无 Skill 边界，不强行接入 Skill 对比。
+- **T3.2 模板提取纯语义微评测（仅用合成或获准脱敏阅读包）**
+  - 针对 `unit-boundary`（固化 `document_map`）与 `post-unit`（固化 `unit reading packet`），搭建使用 Inspect 原生 `model` + structured output 的轻量微评测 Task。
+  - **数据安全硬约束**：首版输入必须仅使用合成夹具或经过脱敏审批的阅读包，避免原生 `generate()` 把未脱敏敏感内容写入模型事件日志。
+- **T3.3 Baseline-vs-Candidate Delta 对比脚本**
+  - 基于 `inspect_ai.log.read_eval_log()` 实现 `evals/compare_logs.py`：对比两份（或两组）`.eval` 日志，输出 Markdown + JSON 回归表，展示顶层与逐分项 Delta、硬门禁升降、缺失/不可评分样本变化、耗时、Token 及 Harness revision 次数变化。
+
+#### 验收标准
+
+| 验证维度 | 验收判据 |
+| --- | --- |
+| **评分对账与契约** | 1. `--skill-dir` 隔离单测通过（拒绝仓库内路径与 symlink，不同内容产生不同 `agent_home` hash）；trace 准确记录实际生效模型与 `skill_digest`。<br>2. `compare_logs.py` 单测覆盖分数 Delta、硬门禁退步高亮、缺失/不可评分样本与 `required`/`trend_only` 标注。<br>3. 纯语义微评测 `.eval` 日志通过脱敏扫描。 |
+| **真实回放** | 使用两组既有 `.eval` 日志跑通 `compare_logs.py`，输出的 Delta 回归表与原始报告人工核对一致；使用合成/脱敏阅读包跑通纯语义微评测。 |
+| **Agent 闭环** | 使用 `inspect eval-set`（`--max-tasks 1 --max-samples 2`）完成至少 1 轮真实 A/B 对比（例如两版模板提取 Skill 或两个固定后端），产出独立 `run-manifest.json`、两份 `.eval` 与一份 Delta 对比报告。 |
+| **最终产物验收** | A/B 胜出配置在进入主干前，仍须按对应模块要求跑完真实闭环并由人工核对产物。 |
+
+---
+
+### 独立决策：`docfit observe` 退场评审（不绑死在迁移阶段内）
+
+**触发前提**：Phase 1–3 在实际研发迭代中稳定运行至少 1–2 轮，且三模块 trace 均已具备脱敏后的 Inspect Transcript 投影。
+
+#### 评审与收口清单
+
+1. **能力差距核对**：逐项核对 `src/docfit/observability/` 提供的实时调试视图、本地历史浏览、对比视图是否已由 `inspect view` + `inspect view bundle` + `compare_logs.py` 完全覆盖。
+2. **产品依赖解耦保护**：明确保留并独立维护 `src/docfit/observability/transcript.py`（`SDKTranscriptManager`、`isolated_sdk_environment` 等被产品运行时直接依赖的 SDK transcript 隔离与清理能力），若下线 Web UI，需先将其迁至中立模块（如 `src/docfit/app/` 或 `src/docfit/runtime/`）并通过全量回归。
+3. **Go/No-Go 结论**：
+   - **Go（退场）**：移除 `docfit observe` CLI、Web UI（`web.py`/模板/静态资源）、对应 Web 单测及不再需要的 `starlette`/`uvicorn`/`Jinja2` 依赖，并更新 `README.md`、`STATUS.md`、`tests/README.md`。
+   - **No-Go（保留）**：明确冻结 Web UI 功能范围，不再与 Inspect View 重复开发评测对比特性。
+
+---
+
+## 5. 推进纪律
+
+1. **先基线、再试点、后扩展**：Phase 0 的一校 Gold 兼容性未闭合前，不启动 Phase 1；Phase 1 的首期退出条件未全部达成前，不扩到三模块和 A/B。
+2. **小步提交与证据分级**：每个子任务独立提交，汇报时严格区分 `logic/contract`、`real replay`、`E2E agent loop` 与 `product acceptance` 四层验证状态。
+3. **结论回流**：各阶段稳定后的长期契约与入口命令回流到 `tests/README.md` 和各模块 Eval `README.md`，本计划完成后按 `docs/plans/README.md` 归档。
