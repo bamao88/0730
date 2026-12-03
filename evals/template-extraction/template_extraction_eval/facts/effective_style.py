@@ -38,6 +38,12 @@ def style_differences(
                 tolerance = tolerances.get(tolerance_key, 0.0)
                 if abs(float(expected_value) - float(actual_value)) > tolerance:
                     differences.append((f"{group_name}.{name}", expected_value, actual_value))
+            elif (
+                group_name == "font" and name == "color"
+                and isinstance(expected_value, str) and isinstance(actual_value, str)
+            ):
+                if expected_value.casefold() != actual_value.casefold():
+                    differences.append((f"{group_name}.{name}", expected_value, actual_value))
             elif expected_value != actual_value:
                 differences.append((f"{group_name}.{name}", expected_value, actual_value))
     return tuple(differences)
@@ -46,6 +52,7 @@ def style_differences(
 @dataclass(frozen=True)
 class _NamedStyle:
     style_id: str
+    style_type: str
     based_on: str | None
     run: dict[str, Any]
     paragraph: dict[str, Any]
@@ -78,24 +85,38 @@ def _run_properties(run_properties: ElementTree.Element | None) -> dict[str, Any
     fonts = run_properties.find(f"{W}rFonts")
     result: dict[str, Any] = {}
     if fonts is not None:
-        result.update(
-            {
-                "east_asia": _attribute(fonts, "eastAsia"),
-                "latin": _attribute(fonts, "ascii") or _attribute(fonts, "hAnsi"),
-            }
-        )
+        for attribute, name in (
+            ("ascii", "ascii"), ("hAnsi", "hansi"), ("eastAsia", "east_asia"),
+            ("cs", "complex_script"), ("asciiTheme", "ascii_theme"),
+            ("hAnsiTheme", "hansi_theme"), ("eastAsiaTheme", "east_asia_theme"),
+            ("cstheme", "complex_script_theme"),
+        ):
+            value = _attribute(fonts, attribute)
+            if value is not None:
+                result[name] = value
+        if latin := result.get("ascii") or result.get("hansi"):
+            result["latin"] = latin
     size = _half_points(_attribute(run_properties.find(f"{W}sz"), "val"))
     if size is not None:
         result["size_pt"] = size
-    bold = _on_off(run_properties.find(f"{W}b"))
-    if bold is not None:
-        result["bold"] = bold
-    italic = _on_off(run_properties.find(f"{W}i"))
-    if italic is not None:
-        result["italic"] = italic
-    color = _attribute(run_properties.find(f"{W}color"), "val")
-    if color is not None and color != "auto":
-        result["color"] = color.upper()
+    for tag, name in (("b", "bold"), ("i", "italic"), ("strike", "strikethrough")):
+        enabled = _on_off(run_properties.find(f"{W}{tag}"))
+        if enabled is not None:
+            result[name] = enabled
+    underline = run_properties.find(f"{W}u")
+    if underline is not None:
+        value = _attribute(underline, "val") or "single"
+        result["underline"] = None if value in {"none", "0", "false", "off"} else value
+    if vertical_position := _attribute(run_properties.find(f"{W}vertAlign"), "val"):
+        result["vertical_position"] = vertical_position
+    spacing = _twips(_attribute(run_properties.find(f"{W}spacing"), "val"))
+    if spacing is not None:
+        result["character_spacing_pt"] = spacing
+    color = run_properties.find(f"{W}color")
+    if value_color := _attribute(color, "val"):
+        result["color"] = "auto" if value_color.casefold() == "auto" else value_color.upper()
+    if theme := _attribute(color, "themeColor"):
+        result["color_theme"] = theme
     return result
 
 
@@ -116,6 +137,15 @@ def _paragraph_properties(properties: ElementTree.Element | None) -> dict[str, A
             fact = _twips(_attribute(indentation, xml_name))
             if fact is not None:
                 result[fact_name] = fact
+        for xml_name, fact_name in (
+            ("firstLineChars", "first_line_indent_chars"),
+            ("leftChars", "left_indent_chars"),
+            ("rightChars", "right_indent_chars"),
+            ("hangingChars", "hanging_indent_chars"),
+        ):
+            value = _attribute(indentation, xml_name)
+            if value is not None:
+                result[fact_name] = int(value) / 100
     spacing = properties.find(f"{W}spacing")
     if spacing is not None:
         for xml_name, fact_name in (
@@ -125,21 +155,43 @@ def _paragraph_properties(properties: ElementTree.Element | None) -> dict[str, A
             fact = _twips(_attribute(spacing, xml_name))
             if fact is not None:
                 result[fact_name] = fact
-        rule = _attribute(spacing, "lineRule") or "auto"
-        result["line_spacing_rule"] = rule
         line = _attribute(spacing, "line")
+        rule = _attribute(spacing, "lineRule") or ("auto" if line is not None else None)
+        if rule is not None:
+            result["line_spacing_rule"] = rule
         if line is not None and rule in {"exact", "atLeast"}:
             result["line_spacing_pt"] = _twips(line)
         elif line is not None:
-            result["line_multiple"] = int(line) / 240
+            result["line_value"] = int(line) / 240
+    for tag, fact_name in (
+        ("pageBreakBefore", "page_break_before"), ("keepNext", "keep_with_next"),
+        ("keepLines", "keep_together"), ("widowControl", "widow_control"),
+    ):
+        enabled = _on_off(properties.find(f"{W}{tag}"))
+        if enabled is not None:
+            result[fact_name] = enabled
+    outline_level = _attribute(properties.find(f"{W}outlineLvl"), "val")
+    if outline_level is not None:
+        result["outline_level"] = int(outline_level)
     return result
 
 
 def _merge(*values: dict[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for value in values:
-        result.update({key: item for key, item in value.items() if item is not None})
+        result.update(value)
     return result
+
+
+def _apply_named_run_styles(font: dict[str, Any], styles: tuple[_NamedStyle, ...]) -> None:
+    for style in styles:
+        for name, value in style.run.items():
+            if name in {"bold", "italic"}:
+                # Named styles toggle these properties. Direct formatting sets them.
+                if value:
+                    font[name] = not font.get(name, False)
+            else:
+                font[name] = value
 
 
 class EffectiveStyleAnalyzer:
@@ -148,6 +200,7 @@ class EffectiveStyleAnalyzer:
         self._default_run: dict[str, Any] = {}
         self._default_paragraph: dict[str, Any] = {}
         self._styles: dict[str, _NamedStyle] = {}
+        self._default_styles: dict[str, str] = {}
         if "word/styles.xml" in package.parts:
             self._read_styles(package.xml("word/styles.xml"))
         self._page = self._read_page(package.xml("word/document.xml"))
@@ -161,28 +214,30 @@ class EffectiveStyleAnalyzer:
             self._default_paragraph = _paragraph_properties(paragraph_default)
         for style in root.findall(f"{W}style"):
             style_id = _attribute(style, "styleId")
-            if style_id is None:
+            style_type = _attribute(style, "type")
+            if style_id is None or style_type not in {"paragraph", "character"}:
                 continue
             based_on = _attribute(style.find(f"{W}basedOn"), "val")
             self._styles[style_id] = _NamedStyle(
                 style_id=style_id,
+                style_type=style_type,
                 based_on=based_on,
                 run=_run_properties(style.find(f"{W}rPr")),
                 paragraph=_paragraph_properties(style.find(f"{W}pPr")),
             )
+            if _attribute(style, "default") not in {None, "0", "false", "off"}:
+                self._default_styles[style_type] = style_id
 
-    def _style_chain(self, style_id: str | None) -> tuple[_NamedStyle, ...]:
-        if style_id is None:
-            return ()
+    def _style_chain(self, style_id: str | None, style_type: str) -> tuple[_NamedStyle, ...]:
         chain: list[_NamedStyle] = []
         seen: set[str] = set()
-        current: str | None = style_id
+        current = style_id if style_id is not None else self._default_styles.get(style_type)
         while current is not None:
             if current in seen:
                 raise StyleAnalysisError(f"named style inheritance cycle at {current}")
             seen.add(current)
             style = self._styles.get(current)
-            if style is None:
+            if style is None or style.style_type != style_type:
                 break
             chain.append(style)
             current = style.based_on
@@ -250,47 +305,52 @@ class EffectiveStyleAnalyzer:
             None if paragraph_properties is None else paragraph_properties.find(f"{W}pStyle"),
             "val",
         )
-        paragraph_chain = self._style_chain(paragraph_style_id)
+        paragraph_chain = self._style_chain(paragraph_style_id, "paragraph")
         run_properties = None if run is None else run.find(f"{W}rPr")
         run_style_id = _attribute(
             None if run_properties is None else run_properties.find(f"{W}rStyle"),
             "val",
         )
-        run_chain = self._style_chain(run_style_id)
-        inherited_run = _merge(*(style.run for style in paragraph_chain))
+        run_chain = self._style_chain(run_style_id, "character")
         inherited_paragraph = _merge(*(style.paragraph for style in paragraph_chain))
-        explicit_run_style = _merge(*(style.run for style in run_chain))
         paragraph_run = _run_properties(
             None if paragraph_properties is None else paragraph_properties.find(f"{W}rPr")
         )
-        font = _merge(
-            self._default_run,
-            inherited_run,
-            paragraph_run,
-            explicit_run_style,
-            _run_properties(run_properties),
-        )
+        font = dict(self._default_run)
+        _apply_named_run_styles(font, paragraph_chain)
+        font.update(paragraph_run)
+        _apply_named_run_styles(font, run_chain)
+        font.update(_run_properties(run_properties))
+        for name, fallback in (("ascii", "hansi"), ("hansi", "ascii")):
+            if fallback in font:
+                font.setdefault(name, font[fallback])
         font.setdefault("east_asia", None)
         font.setdefault("latin", None)
         font.setdefault("size_pt", None)
         font.setdefault("bold", False)
         font.setdefault("italic", False)
-        font.setdefault("color", None)
+        font.setdefault("color", "auto")
+        font.setdefault("underline", None)
+        font.setdefault("strikethrough", False)
+        font.setdefault("vertical_position", "baseline")
+        font.setdefault("character_spacing_pt", 0.0)
         paragraph_facts = _merge(
             self._default_paragraph,
             inherited_paragraph,
             _paragraph_properties(paragraph_properties),
         )
-        if "line_multiple" in paragraph_facts:
-            multiple = float(paragraph_facts.pop("line_multiple"))
+        if "line_value" in paragraph_facts:
+            # Historical Eval contracts expressed automatic spacing in font-relative points.
             size = font.get("size_pt")
-            paragraph_facts["line_spacing_pt"] = None if size is None else size * multiple
+            multiple = paragraph_facts["line_value"]
+            paragraph_facts.setdefault("line_spacing_pt", None if size is None else size * multiple)
         paragraph_facts.setdefault("alignment", None)
         paragraph_facts.setdefault("first_line_indent_pt", 0.0)
         paragraph_facts.setdefault("left_indent_pt", 0.0)
         paragraph_facts.setdefault("right_indent_pt", 0.0)
         paragraph_facts.setdefault("space_before_pt", 0.0)
         paragraph_facts.setdefault("space_after_pt", 0.0)
+        paragraph_facts.setdefault("page_break_before", False)
         return EffectiveStyle(
             font=font,
             paragraph=paragraph_facts,
