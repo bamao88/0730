@@ -1,6 +1,6 @@
 # Phase 0：评分基线兼容与资产预检 — 现状梳理与实施计划
 
-状态: 规划与实证勘查完成，待实施
+状态: 实施中，NJAU 封面 Gold r1 待签核
 更新日期: 2026-12-03
 上级计划: [inspect-ai-evaluation-migration-plan.md](inspect-ai-evaluation-migration-plan.md)
 目标范围: 修复合成回归基线、对齐 Fill Contract v2 Schema、修复 Eval 样式取证、建立并签核首期试点 Gold Revision、落地按运行模式分级的资产预检
@@ -36,7 +36,7 @@
 - **候选门禁机制**：`contracts.py:784` 的 `load_eval_inputs()` 明确拒绝 `candidate` 状态（返回 `GOLD_NOT_ACCEPTED`），而 `sentinel.py:83` 的 `run_raw_source_sentinel()` 支持对 `candidate` 执行诊断（`diagnostic_only=true`）。因此顺序必须是：**候选诊断 → 人工签核（评测数据审批）→ 正式 `run_eval.py` 评分**。
 - **源快照对齐缺口**：`alignment.py:154` 按完整 `slot_ref`（包含 `source_snapshot_sha256`）精确对齐。
   - 本机现有真实 Actual 产物（`temp/template-image-evidence-cover-acceptance-20261002/output/`）是 **9 槽 NJAU 封面**，源快照摘要为 `8b2e3b15...`；
-  - 用当前初始化入口重建同一封面清单得到摘要 `3ba3d3b9...`，历史发布记录为 `d9a8571e...`。历史 9 个槽在当前清单中均可解析，仍需核对 span 和底层 Word 片段等价性；
+  - 用当前初始化入口重建同一封面清单得到摘要 `3ba3d3b9...`，历史发布记录为 `d9a8571e...`。两份清单均能解析历史 Actual 的 9 个槽。20 个 Word 片段的对象 ID、定位、源和对象字符范围及文本逐一相同，记录的 fingerprint 字段有变化。对照回执绑定两份清单和 Actual 双件；
   - 整校 NJAU 源模板摘要为 `d87b1a4b...`，且**本机历史产物中尚未找到绑定整校摘要 `d87b1a4b...` 的完整真实 Actual 双件**。
 
 ### 1.5 三模块本地数据资产现状
@@ -45,7 +45,7 @@
 | --- | --- | --- | --- |
 | **模板提取** | 三校原模板（`temp/manual-gold-preparation/gold/00-inputs/schools/*.docx`） | **就绪** | 含 NJAU 整校原件 `d87b1a4b...` |
 | **模板提取** | `evals/fixtures/template-extraction/minimal-units-0820/` | **就绪** | 6 单元输入包，用于 checkpoint 验证 |
-| **模板提取** | 9 槽 NJAU 封面真实 Actual 双件（`temp/template-image-evidence-cover-acceptance-20261002/output/`） | **双件存在，源引用待核验** | 源快照 `8b2e3b15...`，核验通过后用作封面试点 Actual |
+| **模板提取** | 9 槽 NJAU 封面真实 Actual 双件（`temp/template-image-evidence-cover-acceptance-20261002/output/`） | **源引用等价性已核验** | 源快照 `8b2e3b15...`，正式评分等待封面 Gold 人工签核 |
 | **模板提取** | 整校 NJAU（`d87b1a4b...`）真实 Actual 双件 | **缺失** | 若首期要跑整校，需先生成/取得该双件 |
 | **用户内容提取** | `student-001/002/003` 源文档与 Gold 包 | **缺失（BLOCKED）** | 仅阻断学生提取模式，不阻断模板提取 |
 | **Final Word 生成** | `base_packages` 输入包 | **缺失（BLOCKED）** | 阻断基础包/矩阵生成 |
@@ -53,9 +53,9 @@
 
 ---
 
-## 2. 首期试点范围决策（启动 Step 0.4 前确认）
+## 2. 首期试点范围
 
-为保证“真实 Actual DOCX + Fill Contract 双件完整走通 `run_eval.py` 并产出可读评分报告”且与上级计划门禁严格一致，提供两个明确选项：
+本轮已选择方案 A，NJAU 封面。三项正式评分均在该范围内验收。方案 B 保留为整校评测的条件说明。
 
 - **方案 A（推荐默认）：首期试点定为「NJAU 封面（源快照 `8b2e3b15...`）」**
   - 先核对本机现有 9 槽 NJAU 封面真实双件的源引用等价性，通过后用作正式 Actual；
@@ -132,3 +132,10 @@
 ## 5. 交给 Phase 1 的输入
 
 由模板提取 Eval 维护一份本地试点清单，包含 `case_id`、来源范围、源 DOCX 与可选要求的摘要、初始清单身份、Registry 和评分器版本、已签核 Gold revision 及双件摘要、冻结的真实 Actual 双件摘要、三项原生评分报告和相应预检结果。Phase 1 的离线对账使用该 Actual，真实运行模式使用同一原件与范围并生成本轮 Actual。0820 checkpoint 另用自己的输入清单。Gold 清单与报告只交给离线 Scorer，学生提取和 Final Word 资产状态随预检报告进入 Phase 2。
+
+## 6. 本轮实施证据
+
+- 独立 Eval 已恢复合成回归，并核对真实封面 Actual 合同的 Schema、摘要、控件和样式。样式分析同时用历史整校合同的 25 槽作回归对照。两次取证均使用原始双件。
+- 本地试点清单、初始清单、源引用等价回执和候选哨兵报告位于 `.tmp/inspect-ai-phase0-njau-cover-evidence/`。候选哨兵得到预期 `FAIL`，32 条槽位断言失败，268 条保留断言通过。Word 原生批注和填写观察记录见本地 `evals/template-extraction/cases/02-njau-undergraduate-cover/review/checklist.md`。
+- 使用 `uv run python evals/preflight_assets.py --mode checkpoint` 检查 0820，使用 `--mode all` 盘点三模块。`--mode offline-score` 校验冻结的封面试点。需要指定本地清单时传 `--pilot`。签核前该模式应报告 `pending_human_review`。
+- 正式自比对、受控负例和真实 Actual 评分均待 Gold 签核。签核后在 Phase 0 内完成核验与归档。
