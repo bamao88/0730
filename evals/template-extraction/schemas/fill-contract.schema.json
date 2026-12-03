@@ -40,6 +40,16 @@
     },
     "canonical_renderer": {"type": "string", "minLength": 1},
     "responsibility_policy": {"$ref": "#/$defs/responsibilityPolicy"},
+    "profile_registry_digest": {"$ref": "#/$defs/sha256"},
+    "school_observation_set_digest": {"$ref": "#/$defs/sha256"},
+    "school_style_candidates": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/schoolStyleCandidate"}
+    },
+    "known_school_style_gaps": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/schoolStyleGap"}
+    },
     "provenance": {"type": "object"},
     "locator_contract": {"type": "object"},
     "regions": {
@@ -103,6 +113,173 @@
   ],
   "$defs": {
     "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "nonEmptyString": {"type": "string", "minLength": 1},
+    "fieldId": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"},
+    "spanRef": {
+      "type": "string",
+      "pattern": "^source_entry_id=source-entry-[^;]+;extent=(whole_entry|text\\[[0-9]+:[0-9]+\\]);source_snapshot_sha256=[0-9a-f]{64}$"
+    },
+    "slotRef": {
+      "type": "string",
+      "pattern": "^source_entry_id=source-entry-[^;]+;extent=(whole_entry|text\\[[0-9]+:[0-9]+\\]);source_snapshot_sha256=[0-9a-f]{64};field_id=[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "propertyProfileRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile_id", "profile_version", "profile_digest"],
+      "properties": {
+        "profile_id": {"$ref": "#/$defs/nonEmptyString"},
+        "profile_version": {"$ref": "#/$defs/nonEmptyString"},
+        "profile_digest": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "schoolStyleProperty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["property_path", "effective_state"],
+      "properties": {
+        "property_path": {"$ref": "#/$defs/nonEmptyString"},
+        "effective_state": {"enum": ["VALUE", "NONE"]},
+        "value": {"not": {"type": "null"}}
+      },
+      "if": {"properties": {"effective_state": {"const": "VALUE"}}},
+      "then": {"required": ["value"]},
+      "else": {"not": {"required": ["value"]}}
+    },
+    "schoolStyleObservationRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "slot_ref", "observation_digest", "school_observation_set_digest"],
+      "properties": {
+        "type": {"const": "school_field_style_observation"},
+        "slot_ref": {"$ref": "#/$defs/slotRef"},
+        "observation_digest": {"$ref": "#/$defs/sha256"},
+        "school_observation_set_digest": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "schoolStyleCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "style_role_id", "style_role_type", "property_profile_ref",
+        "properties", "candidate_digest", "applies_to", "evidence_refs"
+      ],
+      "properties": {
+        "schema_version": {"const": "docfit-school-style-role-candidate/v1"},
+        "style_role_id": {"$ref": "#/$defs/nonEmptyString"},
+        "style_role_type": {"$ref": "#/$defs/nonEmptyString"},
+        "property_profile_ref": {"$ref": "#/$defs/propertyProfileRef"},
+        "properties": {"type": "array", "items": {"$ref": "#/$defs/schoolStyleProperty"}},
+        "candidate_digest": {"$ref": "#/$defs/sha256"},
+        "applies_to": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/fieldId"}},
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/schoolStyleObservationRef"}
+        }
+      }
+    },
+    "schoolStyleGap": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "slot_ref", "field_id", "style_role_id", "property_profile_ref",
+            "property_paths", "unresolved_properties", "reason"
+          ],
+          "properties": {
+            "slot_ref": {"$ref": "#/$defs/slotRef"},
+            "field_id": {"$ref": "#/$defs/fieldId"},
+            "style_role_id": {"$ref": "#/$defs/nonEmptyString"},
+            "property_profile_ref": {"$ref": "#/$defs/propertyProfileRef"},
+            "property_paths": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/nonEmptyString"}
+            },
+            "unresolved_properties": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/nonEmptyString"}
+            },
+            "reason": {
+              "enum": ["school_role_representative_missing", "incomplete_school_role_known_gaps"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["style_role_id", "reason", "slot_refs"],
+          "properties": {
+            "style_role_id": {"$ref": "#/$defs/nonEmptyString"},
+            "reason": {"const": "current_style_contract_seam_cannot_encode_complete_observation"},
+            "slot_refs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/slotRef"}}
+          }
+        }
+      ]
+    },
+    "slotProvenance": {
+      "$comment": "Word fragments and accepted span records are owned and validated by publication.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field_id", "span_ref", "slot_ref", "source_entry_id", "source_snapshot_sha256",
+        "source_inventory_digest", "expected_source_content", "word_fragments", "accepted_span",
+        "accepted_result", "actual_result"
+      ],
+      "properties": {
+        "field_id": {"$ref": "#/$defs/fieldId"},
+        "span_ref": {"$ref": "#/$defs/spanRef"},
+        "slot_ref": {"$ref": "#/$defs/slotRef"},
+        "source_entry_id": {"type": "string", "pattern": "^source-entry-[^;]+$"},
+        "source_snapshot_sha256": {"$ref": "#/$defs/sha256"},
+        "source_inventory_digest": {"$ref": "#/$defs/sha256"},
+        "expected_source_content": {"type": "string"},
+        "word_fragments": {"type": "array", "minItems": 1, "items": {"type": "object"}},
+        "accepted_span": {"type": "object"},
+        "accepted_result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_judgment_ref", "part_index", "semantic_judgments_sha256",
+            "field_vocabulary_digest"
+          ],
+          "properties": {
+            "source_judgment_ref": {"$ref": "#/$defs/nonEmptyString"},
+            "part_index": {"type": "integer", "minimum": 0},
+            "semantic_judgments_sha256": {"$ref": "#/$defs/sha256"},
+            "field_vocabulary_digest": {"$ref": "#/$defs/sha256"}
+          }
+        },
+        "actual_result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "outcome", "candidate_before_sha256", "candidate_after_sha256",
+            "operation_sha256", "mutation_receipt_sha256"
+          ],
+          "properties": {
+            "outcome": {"const": "applied"},
+            "candidate_before_sha256": {"$ref": "#/$defs/sha256"},
+            "candidate_after_sha256": {"$ref": "#/$defs/sha256"},
+            "operation_sha256": {"$ref": "#/$defs/sha256"},
+            "mutation_receipt_sha256": {"$ref": "#/$defs/sha256"}
+          }
+        },
+        "coalescence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rule", "anchor_slot_ref", "source_spans", "removed_spans"],
+          "properties": {
+            "rule": {"const": "adjacent-body-interface/v1"},
+            "anchor_slot_ref": {"$ref": "#/$defs/slotRef"},
+            "source_spans": {"type": "array", "minItems": 2, "items": {"type": "object"}},
+            "removed_spans": {"type": "array", "items": {"type": "object"}}
+          }
+        }
+      }
+    },
     "relativePath": {
       "type": "string",
       "minLength": 1,
@@ -309,15 +486,10 @@
         "style_contract_ref"
       ],
       "properties": {
-        "slot_ref": {
-          "type": "string",
-          "pattern": "^source_entry_id=source-entry-[^;]+;extent=(whole_entry|text\\[[0-9]+:[0-9]+\\]);source_snapshot_sha256=[0-9a-f]{64};field_id=[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
-        },
+        "slot_ref": {"$ref": "#/$defs/slotRef"},
         "owner": {"const": "slot"},
-        "field_id": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
-        },
+        "field_id": {"$ref": "#/$defs/fieldId"},
+        "span_ref": {"$ref": "#/$defs/spanRef"},
         "label": {"type": "string", "minLength": 1},
         "content_type": {
           "enum": [
@@ -341,6 +513,11 @@
         },
         "fill_mode": {"type": "string", "minLength": 1},
         "style_contract_ref": {"$ref": "#/$defs/styleContractRef"},
+        "handling": {"enum": ["styled", "non_style"]},
+        "style_role_id": {"$ref": "#/$defs/nonEmptyString"},
+        "style_role_type": {"$ref": "#/$defs/nonEmptyString"},
+        "property_profile_ref": {"$ref": "#/$defs/propertyProfileRef"},
+        "provenance": {"$ref": "#/$defs/slotProvenance"},
         "placeholder_policy": {"type": "string", "minLength": 1},
         "empty_policy": {"type": "string", "minLength": 1},
         "mapping_status": {"type": "string", "minLength": 1},
