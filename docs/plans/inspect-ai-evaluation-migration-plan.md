@@ -89,6 +89,8 @@
 
 ### Phase 0（前置阻塞解除）：评分基线兼容与资产预检
 
+> 详细现状实测与分步实施计划见：[inspect-ai-phase0-gold-baseline-plan.md](inspect-ai-phase0-gold-baseline-plan.md)。
+
 **阶段目标**：在不改产品运行时的前提下，先让至少一校的模板提取 Gold 与当前评分器完全兼容，并建立三模块资产可用性预检，消除 `INPUT_ERROR` 与静默缺包。
 
 #### 迁移任务
