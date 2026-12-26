@@ -1,0 +1,40 @@
+schema_version: docfit-template-extraction-case/v1
+case_id: 02-njau-undergraduate-cover
+description: 南京农业大学本科论文封面 r1 候选。范围为独立的一页封面。
+school_id: njau-undergraduate
+school_name: 南京农业大学本科
+case_status: candidate
+gold:
+  template: gold/final-template.gold.docx
+  contract: gold/fill-contract.gold.yaml
+  template_sha256: 54acae766b50fcee7c22781d15bb2ee062ccd2b5584a04fd9189ce5ed7f804e2
+  contract_sha256: aeb11e7e432dcc63503a4e54b734d2d03ad0bd8110a52ba52db188df54a24ab1
+field_registry_ref:
+  path: ../../../../docs/plans/docfit-content-field-registry/content-fields-v0.5.yaml
+  id: docfit.thesis.content_fields
+  version: 0.5.0
+  sha256: e139059b03883d5fbb07ebc1a35d5dffac654fad7241a61d520d7ecd4dac7ffd
+eval_config:
+  path: ../../config/eval-config-v1.yaml
+  id: template-extraction-v1
+  version: docfit-template-extraction-eval-config/v1
+  sha256: d734e59ada4e132a9584522a8e26dd10b66f53d536f75628c50cd5ed2aa388b6
+scoring_version: docfit-template-extraction-scoring/v1
+marker_protocol: docfit-content-control-marker/v1
+expected_verdict: INPUT_ERROR
+gold_review:
+  status: candidate
+  reviewer: null
+  reviewed_at: null
+  source_path: gold/final-template.gold.docx
+  source_sha256: 54acae766b50fcee7c22781d15bb2ee062ccd2b5584a04fd9189ce5ed7f804e2
+  blockers:
+  - 人工核对单一题目槽与下划线续行的长题名排版。
+  - 人工确认学校是否要求提交日期的日，以及原式占位填入年月时如何展示。
+  - 人工确认导师职称缺值处理及填值后与固定职称标签的间距。
+permissions:
+  visibility: internal_candidate
+  student_personal_data: none_known
+  git_storage: unresolved
+  ci_use: unresolved
+  external_processing: not_required

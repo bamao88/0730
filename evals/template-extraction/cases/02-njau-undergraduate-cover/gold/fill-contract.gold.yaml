@@ -1,0 +1,970 @@
+schema_version: docfit-template-fill-contract/v2
+contract_id: docfit.eval.02-njau-undergraduate-cover.r1
+artifact_role: template_fill_contract
+status: candidate_pending_human_acceptance
+revision: r1
+school_id: njau-undergraduate
+school_name: 南京农业大学本科
+template_path: final-template.gold.docx
+template_sha256: 54acae766b50fcee7c22781d15bb2ee062ccd2b5584a04fd9189ce5ed7f804e2
+field_registry_ref:
+  path: ../../../../../docs/plans/docfit-content-field-registry/content-fields-v0.5.yaml
+  registry_id: docfit.thesis.content_fields
+  registry_version: 0.5.0
+  sha256: e139059b03883d5fbb07ebc1a35d5dffac654fad7241a61d520d7ecd4dac7ffd
+marker_protocol: docfit-content-control-marker/v1
+responsibility_policy:
+  mode: exhaustive
+  analysis_universe: semantic_document_facts/v1
+  protected_basis: complement_of_slot_and_remove
+  slot_basis: managed_content_controls_and_fill_contract
+  remove_basis: declared_remove_regions
+provenance:
+  source_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+  source_inventory_digest: 3ba3d3b9c32c903a2d3a26baef2b57ae1ef9a831b016961b3b57aec223089610
+  source_order_version: docfit-word-story-order/v1
+  scope_id: njau-undergraduate-cover
+  source_requirements_sha256: null
+  source_basis:
+  - type: frozen_school_cover
+    logical_page: 01-cover
+  - type: historical_human_review_evidence
+    case_id: 02-njau-undergraduate
+    template_sha256: 5eef954abe7caf6653a18f6d1ed02bb957ddf3db1dfa40f85ba261ef2e03b5cb
+    contract_sha256: 5dd9f91149057f15147a39afedded985c7205b0f6a2bb6e758d4d4340bbbfb3e
+    scope: cover_only
+  review_comment_coverage: coverage_completed_pending_manual_recheck
+regions: []
+slots:
+- slot_ref: source_entry_id=source-entry-7c9440a5ac0ec625fbd72817;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=thesis.title.zh
+  field_id: thesis.title.zh
+  label: 中文论文题目
+  content_type: text
+  required: true
+  cardinality: one
+  locator:
+    type: content_control_tag
+    value: source_entry_id=source-entry-7c9440a5ac0ec625fbd72817;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=thesis.title.zh
+    story: document
+    part: word/document.xml
+    expected_match_count: 1
+  fill_mode: replace_content_control_value
+  placeholder_policy: retain_original_blank_or_date_mask_until_filled
+  empty_policy: blocking_review
+  mapping_status: pending_human_acceptance
+  notes: 题目首行承载完整中文题名。保留下一行下划线作为长题名排版空间，现阶段只设一个题目控件。
+  evidence_refs:
+  - type: school_cover_source_span
+    span_ref: source_entry_id=source-entry-7c9440a5ac0ec625fbd72817;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+    source_entry_id: source-entry-7c9440a5ac0ec625fbd72817
+    start: 7
+    end: 43
+    word_fragments:
+    - object_id: obj-761fe8af5d0a6804e6ea33bc
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[8]/r[4]
+      text: '                                    '
+      source_text_start: 7
+      source_text_end: 43
+      object_text_start: 0
+      object_text_end: 36
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 3ee0e7671711f8707e5d095183d1ccbe03f5bedf04a1bdf45618618b54150295
+        object_id: obj-761fe8af5d0a6804e6ea33bc
+      fingerprint: 3ee0e7671711f8707e5d095183d1ccbe03f5bedf04a1bdf45618618b54150295
+  style_contract_ref:
+    style_contract_id: style.slot.12d971817041bc54722d24b7
+    contract_digest: ca43349e92053945cdf655ed43e77b202815f273add3eb53debd33e98bcbf6d6
+- slot_ref: source_entry_id=source-entry-164ac9cc97644bab213b713b;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.name.zh
+  field_id: author.name.zh
+  label: 作者中文姓名
+  content_type: text
+  required: true
+  cardinality: one
+  locator:
+    type: content_control_tag
+    value: source_entry_id=source-entry-164ac9cc97644bab213b713b;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.name.zh
+    story: document
+    part: word/document.xml
+    expected_match_count: 1
+  fill_mode: replace_content_control_value
+  placeholder_policy: retain_original_blank_or_date_mask_until_filled
+  empty_policy: blocking_review
+  mapping_status: pending_human_acceptance
+  notes: 只替换姓名标签后的下划线区域。
+  evidence_refs:
+  - type: school_cover_source_span
+    span_ref: source_entry_id=source-entry-164ac9cc97644bab213b713b;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+    source_entry_id: source-entry-164ac9cc97644bab213b713b
+    start: 7
+    end: 43
+    word_fragments:
+    - object_id: obj-db11e97104b3decd44dbc1ad
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[10]/r[4]
+      text: '                                    '
+      source_text_start: 7
+      source_text_end: 43
+      object_text_start: 0
+      object_text_end: 36
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: f6f37adeab13216f870774666fbb9c5d957d7e251b72530b833f187220131a2f
+        object_id: obj-db11e97104b3decd44dbc1ad
+      fingerprint: f6f37adeab13216f870774666fbb9c5d957d7e251b72530b833f187220131a2f
+  style_contract_ref:
+    style_contract_id: style.slot.17a84c4d6d4b1e534b225a1e
+    contract_digest: 07d59fde3cbbc5e1f2f8183ef6f875b4cea021a191b4d59a03d0226140fedc3b
+- slot_ref: source_entry_id=source-entry-78943236b57f45bdfd859c30;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.student_id
+  field_id: author.student_id
+  label: 学号
+  content_type: text
+  required: true
+  cardinality: one
+  locator:
+    type: content_control_tag
+    value: source_entry_id=source-entry-78943236b57f45bdfd859c30;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.student_id
+    story: document
+    part: word/document.xml
+    expected_match_count: 1
+  fill_mode: replace_content_control_value
+  placeholder_policy: retain_original_blank_or_date_mask_until_filled
+  empty_policy: blocking_review
+  mapping_status: pending_human_acceptance
+  notes: 保留正文标签，学号按文本填写。
+  evidence_refs:
+  - type: school_cover_source_span
+    span_ref: source_entry_id=source-entry-78943236b57f45bdfd859c30;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+    source_entry_id: source-entry-78943236b57f45bdfd859c30
+    start: 7
+    end: 43
+    word_fragments:
+    - object_id: obj-a81bb3f5c366b3e5c59e7735
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[11]/r[4]
+      text: '                                    '
+      source_text_start: 7
+      source_text_end: 43
+      object_text_start: 0
+      object_text_end: 36
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: fec9f0b01cda4312e3c2c6f19156ae3a60074f1323db4d5acc8fbb2fe72dd491
+        object_id: obj-a81bb3f5c366b3e5c59e7735
+      fingerprint: fec9f0b01cda4312e3c2c6f19156ae3a60074f1323db4d5acc8fbb2fe72dd491
+  style_contract_ref:
+    style_contract_id: style.slot.d92316a50eb14e26a912870a
+    contract_digest: 23e11b4b92876c66301f8a4cd17943ab639bb9059f9b9982ad0b265fc18ce4a5
+- slot_ref: source_entry_id=source-entry-e5c6edc51bf9eec92e0a6c17;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.department
+  field_id: author.department
+  label: 院系
+  content_type: text
+  required: true
+  cardinality: one
+  locator:
+    type: content_control_tag
+    value: source_entry_id=source-entry-e5c6edc51bf9eec92e0a6c17;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.department
+    story: document
+    part: word/document.xml
+    expected_match_count: 1
+  fill_mode: replace_content_control_value
+  placeholder_policy: retain_original_blank_or_date_mask_until_filled
+  empty_policy: blocking_review
+  mapping_status: pending_human_acceptance
+  notes: 只替换学院标签后的下划线区域。
+  evidence_refs:
+  - type: school_cover_source_span
+    span_ref: source_entry_id=source-entry-e5c6edc51bf9eec92e0a6c17;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+    source_entry_id: source-entry-e5c6edc51bf9eec92e0a6c17
+    start: 7
+    end: 43
+    word_fragments:
+    - object_id: obj-8bb7d8670fdd0903948aec45
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[12]/r[4]
+      text: '                                    '
+      source_text_start: 7
+      source_text_end: 43
+      object_text_start: 0
+      object_text_end: 36
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 53e45e4c7c4bc04d2d4e3b9ce59c9e6b5eb66e0a0d9c002a205916fe54b3b1c7
+        object_id: obj-8bb7d8670fdd0903948aec45
+      fingerprint: 53e45e4c7c4bc04d2d4e3b9ce59c9e6b5eb66e0a0d9c002a205916fe54b3b1c7
+  style_contract_ref:
+    style_contract_id: style.slot.f2d544963ee2b7c94e00d7bd
+    contract_digest: 057f2b48c673498aabced1b74e1d0c15f814195819dd7b10b8cd9ffd17641c1f
+- slot_ref: source_entry_id=source-entry-2e1ed674c6c0699c1e42b033;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.major
+  field_id: author.major
+  label: 专业
+  content_type: text
+  required: true
+  cardinality: one
+  locator:
+    type: content_control_tag
+    value: source_entry_id=source-entry-2e1ed674c6c0699c1e42b033;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.major
+    story: document
+    part: word/document.xml
+    expected_match_count: 1
+  fill_mode: replace_content_control_value
+  placeholder_policy: retain_original_blank_or_date_mask_until_filled
+  empty_policy: blocking_review
+  mapping_status: pending_human_acceptance
+  notes: 只替换专业标签后的下划线区域。
+  evidence_refs:
+  - type: school_cover_source_span
+    span_ref: source_entry_id=source-entry-2e1ed674c6c0699c1e42b033;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+    source_entry_id: source-entry-2e1ed674c6c0699c1e42b033
+    start: 7
+    end: 43
+    word_fragments:
+    - object_id: obj-bd29396dec69c53f962e2cfb
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[13]/r[4]
+      text: '                                    '
+      source_text_start: 7
+      source_text_end: 43
+      object_text_start: 0
+      object_text_end: 36
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 88b5cc866e47b2d9dffc0d0ac6da9a8a1cf471bca209a8732df2efdcbaf65e9b
+        object_id: obj-bd29396dec69c53f962e2cfb
+      fingerprint: 88b5cc866e47b2d9dffc0d0ac6da9a8a1cf471bca209a8732df2efdcbaf65e9b
+  style_contract_ref:
+    style_contract_id: style.slot.bd3433b9b9fc603424e77ebe
+    contract_digest: d291cd1d6c25c5ea9f11f29add81787472140ab3937610483bfe486b8376913e
+- slot_ref: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[5:22];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.name.zh
+  field_id: advisor.name.zh
+  label: 导师中文姓名
+  content_type: text
+  required: true
+  cardinality: one
+  locator:
+    type: content_control_tag
+    value: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[5:22];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.name.zh
+    story: document
+    part: word/document.xml
+    expected_match_count: 1
+  fill_mode: replace_content_control_value
+  placeholder_policy: retain_original_blank_or_date_mask_until_filled
+  empty_policy: blocking_review
+  mapping_status: pending_human_acceptance
+  notes: 替换指导教师标签后、固定职称标签前的下划线区域。
+  evidence_refs:
+  - type: school_cover_source_span
+    span_ref: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[5:22];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+    source_entry_id: source-entry-d872b2ae2002a1e964c64909
+    start: 5
+    end: 22
+    word_fragments:
+    - object_id: obj-0524c1d5d66383b53933e731
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[14]/r[2]
+      text: '                 '
+      source_text_start: 5
+      source_text_end: 22
+      object_text_start: 0
+      object_text_end: 17
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: e8398c703b33b53fe3d59734582497136bcd534107bd1a1b7c88f617907de8dd
+        object_id: obj-0524c1d5d66383b53933e731
+      fingerprint: e8398c703b33b53fe3d59734582497136bcd534107bd1a1b7c88f617907de8dd
+  style_contract_ref:
+    style_contract_id: style.slot.1f0b018af93288da96c097f6
+    contract_digest: 556ea691eb399940fcc3143c33f3b94db644847c4cb3e7a5bf66e41ce889d63e
+- slot_ref: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[24:39];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.title
+  field_id: advisor.title
+  label: 导师职称
+  content_type: text
+  required: true
+  cardinality: one
+  locator:
+    type: content_control_tag
+    value: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[24:39];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.title
+    story: document
+    part: word/document.xml
+    expected_match_count: 1
+  fill_mode: replace_content_control_value
+  placeholder_policy: retain_original_blank_or_date_mask_until_filled
+  empty_policy: blocking_review
+  mapping_status: pending_human_acceptance
+  notes: 替换固定职称标签后的下划线区域。须核对缺少职称信息时的人工处理及两个值的间距。
+  evidence_refs:
+  - type: school_cover_source_span
+    span_ref: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[24:39];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+    source_entry_id: source-entry-d872b2ae2002a1e964c64909
+    start: 24
+    end: 39
+    word_fragments:
+    - object_id: obj-003acf8736992aee57acb594
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[14]/r[4]
+      text: '          '
+      source_text_start: 24
+      source_text_end: 34
+      object_text_start: 0
+      object_text_end: 10
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 19ab8eb3ab14cc2df000299d1bbc92540eb19dedbac8ef7c299076afd9973270
+        object_id: obj-003acf8736992aee57acb594
+      fingerprint: 19ab8eb3ab14cc2df000299d1bbc92540eb19dedbac8ef7c299076afd9973270
+    - object_id: obj-84f2d527eab4bc9da41cbc83
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[14]/r[5]
+      text: ' '
+      source_text_start: 34
+      source_text_end: 35
+      object_text_start: 0
+      object_text_end: 1
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 25bf4e0ace158259ad24ec2803aec0f35f35e663c0409278e6a01d304dcfdac6
+        object_id: obj-84f2d527eab4bc9da41cbc83
+      fingerprint: 25bf4e0ace158259ad24ec2803aec0f35f35e663c0409278e6a01d304dcfdac6
+    - object_id: obj-53400a1974240b3292d8c607
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[14]/r[6]
+      text: '    '
+      source_text_start: 35
+      source_text_end: 39
+      object_text_start: 0
+      object_text_end: 4
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 878daab610d8ee2280662e0da3e9af2ec897e6c658e272ecf52ba1b7906636a9
+        object_id: obj-53400a1974240b3292d8c607
+      fingerprint: 878daab610d8ee2280662e0da3e9af2ec897e6c658e272ecf52ba1b7906636a9
+  style_contract_ref:
+    style_contract_id: style.slot.b7ee912380c03295acd6184e
+    contract_digest: 5fa1a4bb55bd78aa70d1d93623d840920a253bc22c93bc179828b3fe41e69019
+- slot_ref: source_entry_id=source-entry-859a3a4b315f70256357ec85;extent=text[0:14];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=submission.date
+  field_id: submission.date
+  label: 提交年月
+  content_type: text
+  required: true
+  cardinality: one
+  locator:
+    type: content_control_tag
+    value: source_entry_id=source-entry-859a3a4b315f70256357ec85;extent=text[0:14];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=submission.date
+    story: document
+    part: word/document.xml
+    expected_match_count: 1
+  fill_mode: replace_content_control_value
+  placeholder_policy: retain_original_blank_or_date_mask_until_filled
+  empty_policy: blocking_review
+  mapping_status: pending_human_acceptance
+  notes: 原件为年月日输入掩模，整段承载一个日期值。Registry 口径为提交年月，是否必需日期中的日留待人工确认。
+  evidence_refs:
+  - type: school_cover_source_span
+    span_ref: source_entry_id=source-entry-859a3a4b315f70256357ec85;extent=text[0:14];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+    source_entry_id: source-entry-859a3a4b315f70256357ec85
+    start: 0
+    end: 14
+    word_fragments:
+    - object_id: obj-c50aaac7d927bf16d727dc55
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[1]
+      text: '20 '
+      source_text_start: 0
+      source_text_end: 3
+      object_text_start: 0
+      object_text_end: 3
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: c3da90258eb57c3cb0b68aa4df31de98f0fa7e6b925e2d0112f8d27867f9e046
+        object_id: obj-c50aaac7d927bf16d727dc55
+      fingerprint: c3da90258eb57c3cb0b68aa4df31de98f0fa7e6b925e2d0112f8d27867f9e046
+    - object_id: obj-7e776df9151c15f5ce0acbe5
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[2]
+      text: ' '
+      source_text_start: 3
+      source_text_end: 4
+      object_text_start: 0
+      object_text_end: 1
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: d9d48ce92b4b1c8b6f798bc1b75d14db72aeb5eed6aad3afeeb8486d078cf2f8
+        object_id: obj-7e776df9151c15f5ce0acbe5
+      fingerprint: d9d48ce92b4b1c8b6f798bc1b75d14db72aeb5eed6aad3afeeb8486d078cf2f8
+    - object_id: obj-dddf6c17925ee3f42a3493f0
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[3]
+      text: ' 年'
+      source_text_start: 4
+      source_text_end: 6
+      object_text_start: 0
+      object_text_end: 2
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 9366e95c3874cf28662796b4de5e3cbd64f71b631b94b9bd3a7cd7c0b8fea41a
+        object_id: obj-dddf6c17925ee3f42a3493f0
+      fingerprint: 9366e95c3874cf28662796b4de5e3cbd64f71b631b94b9bd3a7cd7c0b8fea41a
+    - object_id: obj-26efdad285125805e1151d63
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[4]
+      text: ' '
+      source_text_start: 6
+      source_text_end: 7
+      object_text_start: 0
+      object_text_end: 1
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 3465a992e352e8188d1693c9f524ce5b9948508c75c0d5db27b8c6ebb5aaeb63
+        object_id: obj-26efdad285125805e1151d63
+      fingerprint: 3465a992e352e8188d1693c9f524ce5b9948508c75c0d5db27b8c6ebb5aaeb63
+    - object_id: obj-2acfc48fa30420c85e0ce87a
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[5]
+      text: ' '
+      source_text_start: 7
+      source_text_end: 8
+      object_text_start: 0
+      object_text_end: 1
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 65e8903a185f606b218fcf614582c05badd4fb829463b2038c85f728e7ba4464
+        object_id: obj-2acfc48fa30420c85e0ce87a
+      fingerprint: 65e8903a185f606b218fcf614582c05badd4fb829463b2038c85f728e7ba4464
+    - object_id: obj-2d6a23661f93c366f87b5945
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[6]
+      text: ' 月'
+      source_text_start: 8
+      source_text_end: 10
+      object_text_start: 0
+      object_text_end: 2
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 2b4a1dedbc28ec1fb9088fabc57da0119775e23dcd23970f57671b6914d7a9f5
+        object_id: obj-2d6a23661f93c366f87b5945
+      fingerprint: 2b4a1dedbc28ec1fb9088fabc57da0119775e23dcd23970f57671b6914d7a9f5
+    - object_id: obj-ceb1b1d347518dbea2321146
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[7]
+      text: ' '
+      source_text_start: 10
+      source_text_end: 11
+      object_text_start: 0
+      object_text_end: 1
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 76f99995341353f0ee9679ee7e397d6550552f07862a2f5284c90fed8412629e
+        object_id: obj-ceb1b1d347518dbea2321146
+      fingerprint: 76f99995341353f0ee9679ee7e397d6550552f07862a2f5284c90fed8412629e
+    - object_id: obj-0e54fc8c0a2c8cc05ab2ab0b
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[8]
+      text: ' '
+      source_text_start: 11
+      source_text_end: 12
+      object_text_start: 0
+      object_text_end: 1
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 219e96b0feebea1323ee39ec339bc94cbb887b60efda0301e5c83ed56fd0d8e6
+        object_id: obj-0e54fc8c0a2c8cc05ab2ab0b
+      fingerprint: 219e96b0feebea1323ee39ec339bc94cbb887b60efda0301e5c83ed56fd0d8e6
+    - object_id: obj-fb29cf18f611f652f078fc93
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[9]
+      text: ' '
+      source_text_start: 12
+      source_text_end: 13
+      object_text_start: 0
+      object_text_end: 1
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 4b40c7509dd3be26c321027a96a47be8a8d1ab6fa3440800a834a85d774fde5b
+        object_id: obj-fb29cf18f611f652f078fc93
+      fingerprint: 4b40c7509dd3be26c321027a96a47be8a8d1ab6fa3440800a834a85d774fde5b
+    - object_id: obj-99412661360fe008bdb11685
+      locator: /body/tbl[1]/tr[1]/tc[1]/p[19]/r[10]
+      text: 日
+      source_text_start: 13
+      source_text_end: 14
+      object_text_start: 0
+      object_text_end: 1
+      object_ref:
+        document_sha256: 8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268
+        expected_fingerprint: 95a6c6c9b5bd20f5211551cbb3bc3c62ccf2a9f097bdaced9e4a119708a4d718
+        object_id: obj-99412661360fe008bdb11685
+      fingerprint: 95a6c6c9b5bd20f5211551cbb3bc3c62ccf2a9f097bdaced9e4a119708a4d718
+  style_contract_ref:
+    style_contract_id: style.slot.1260e5a7a32af9ad2cd7b2c4
+    contract_digest: 52b71302ed80bf777f77717d20b667e3930b21d5bb7d971b5ea631230c1c9a29
+styles:
+- style_contract_id: style.slot.1260e5a7a32af9ad2cd7b2c4
+  application_scope: text
+  owned_properties:
+  - paragraph.alignment
+  - paragraph.line_spacing_rule
+  - paragraph.line_value
+  - paragraph.page_break_before
+  - paragraph.space_after_pt
+  - paragraph.space_before_pt
+  - paragraph.widow_control
+  - run.bold
+  - run.character_spacing_pt
+  - run.color
+  - run.font_ascii
+  - run.font_complex_script
+  - run.font_east_asia
+  - run.font_hansi
+  - run.font_size_pt
+  - run.italic
+  - run.strikethrough
+  - run.vertical_position
+  effective_properties:
+    paragraph.alignment: center
+    paragraph.line_spacing_rule: auto
+    paragraph.line_value: 1.25
+    paragraph.page_break_before: false
+    paragraph.space_after_pt: 0.0
+    paragraph.space_before_pt: 0.0
+    paragraph.widow_control: false
+    run.bold: false
+    run.character_spacing_pt: 0.0
+    run.color: auto
+    run.font_ascii: 宋体
+    run.font_complex_script: Courier New
+    run.font_east_asia: 宋体
+    run.font_hansi: 宋体
+    run.font_size_pt: 16.0
+    run.italic: false
+    run.strikethrough: false
+    run.vertical_position: baseline
+  override_policy:
+    managed_direct_formatting: clear_conflicts
+    unmanaged_properties: preserve
+  dependencies: []
+  contract_digest: 52b71302ed80bf777f77717d20b667e3930b21d5bb7d971b5ea631230c1c9a29
+  label: submission.date @ source_entry_id=source-entry-859a3a4b315f70256357ec85;extent=text[0:14];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=submission.date
+  evidence_refs:
+  - type: template_slot_representative
+    slot_ref: source_entry_id=source-entry-859a3a4b315f70256357ec85;extent=text[0:14];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=submission.date
+    field_id: submission.date
+    locator:
+      type: content_control_tag
+      value: source_entry_id=source-entry-859a3a4b315f70256357ec85;extent=text[0:14];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=submission.date
+      story: document
+      part: word/document.xml
+      expected_match_count: 1
+- style_contract_id: style.slot.12d971817041bc54722d24b7
+  application_scope: text
+  owned_properties:
+  - paragraph.alignment
+  - paragraph.first_line_indent_chars
+  - paragraph.line_spacing_pt
+  - paragraph.line_spacing_rule
+  - paragraph.page_break_before
+  - paragraph.space_after_pt
+  - paragraph.space_before_pt
+  - paragraph.widow_control
+  - run.bold
+  - run.character_spacing_pt
+  - run.color
+  - run.font_ascii
+  - run.font_complex_script
+  - run.font_east_asia
+  - run.font_hansi
+  - run.font_size_pt
+  - run.italic
+  - run.strikethrough
+  - run.underline
+  - run.vertical_position
+  effective_properties:
+    paragraph.alignment: both
+    paragraph.first_line_indent_chars: 4.0
+    paragraph.line_spacing_pt: 35.0
+    paragraph.line_spacing_rule: exact
+    paragraph.page_break_before: false
+    paragraph.space_after_pt: 0.0
+    paragraph.space_before_pt: 0.0
+    paragraph.widow_control: false
+    run.bold: false
+    run.character_spacing_pt: 0.0
+    run.color: auto
+    run.font_ascii: 黑体
+    run.font_complex_script: Courier New
+    run.font_east_asia: 黑体
+    run.font_hansi: 黑体
+    run.font_size_pt: 16.0
+    run.italic: false
+    run.strikethrough: false
+    run.underline: single
+    run.vertical_position: baseline
+  override_policy:
+    managed_direct_formatting: clear_conflicts
+    unmanaged_properties: preserve
+  dependencies: []
+  contract_digest: ca43349e92053945cdf655ed43e77b202815f273add3eb53debd33e98bcbf6d6
+  label: thesis.title.zh @ source_entry_id=source-entry-7c9440a5ac0ec625fbd72817;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=thesis.title.zh
+  evidence_refs:
+  - type: template_slot_representative
+    slot_ref: source_entry_id=source-entry-7c9440a5ac0ec625fbd72817;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=thesis.title.zh
+    field_id: thesis.title.zh
+    locator:
+      type: content_control_tag
+      value: source_entry_id=source-entry-7c9440a5ac0ec625fbd72817;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=thesis.title.zh
+      story: document
+      part: word/document.xml
+      expected_match_count: 1
+- style_contract_id: style.slot.17a84c4d6d4b1e534b225a1e
+  application_scope: text
+  owned_properties:
+  - paragraph.alignment
+  - paragraph.first_line_indent_chars
+  - paragraph.line_spacing_pt
+  - paragraph.line_spacing_rule
+  - paragraph.page_break_before
+  - paragraph.space_after_pt
+  - paragraph.space_before_pt
+  - paragraph.widow_control
+  - run.bold
+  - run.character_spacing_pt
+  - run.color
+  - run.font_ascii
+  - run.font_complex_script
+  - run.font_east_asia
+  - run.font_hansi
+  - run.font_size_pt
+  - run.italic
+  - run.strikethrough
+  - run.underline
+  - run.vertical_position
+  effective_properties:
+    paragraph.alignment: both
+    paragraph.first_line_indent_chars: 4.0
+    paragraph.line_spacing_pt: 35.0
+    paragraph.line_spacing_rule: exact
+    paragraph.page_break_before: false
+    paragraph.space_after_pt: 0.0
+    paragraph.space_before_pt: 0.0
+    paragraph.widow_control: false
+    run.bold: false
+    run.character_spacing_pt: 0.0
+    run.color: auto
+    run.font_ascii: 黑体
+    run.font_complex_script: Courier New
+    run.font_east_asia: 黑体
+    run.font_hansi: 黑体
+    run.font_size_pt: 16.0
+    run.italic: false
+    run.strikethrough: false
+    run.underline: single
+    run.vertical_position: baseline
+  override_policy:
+    managed_direct_formatting: clear_conflicts
+    unmanaged_properties: preserve
+  dependencies: []
+  contract_digest: 07d59fde3cbbc5e1f2f8183ef6f875b4cea021a191b4d59a03d0226140fedc3b
+  label: author.name.zh @ source_entry_id=source-entry-164ac9cc97644bab213b713b;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.name.zh
+  evidence_refs:
+  - type: template_slot_representative
+    slot_ref: source_entry_id=source-entry-164ac9cc97644bab213b713b;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.name.zh
+    field_id: author.name.zh
+    locator:
+      type: content_control_tag
+      value: source_entry_id=source-entry-164ac9cc97644bab213b713b;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.name.zh
+      story: document
+      part: word/document.xml
+      expected_match_count: 1
+- style_contract_id: style.slot.1f0b018af93288da96c097f6
+  application_scope: text
+  owned_properties:
+  - paragraph.alignment
+  - paragraph.first_line_indent_chars
+  - paragraph.line_spacing_pt
+  - paragraph.line_spacing_rule
+  - paragraph.page_break_before
+  - paragraph.space_after_pt
+  - paragraph.space_before_pt
+  - paragraph.widow_control
+  - run.bold
+  - run.character_spacing_pt
+  - run.color
+  - run.font_ascii
+  - run.font_complex_script
+  - run.font_east_asia
+  - run.font_hansi
+  - run.font_size_pt
+  - run.italic
+  - run.strikethrough
+  - run.underline
+  - run.vertical_position
+  effective_properties:
+    paragraph.alignment: both
+    paragraph.first_line_indent_chars: 4.0
+    paragraph.line_spacing_pt: 35.0
+    paragraph.line_spacing_rule: exact
+    paragraph.page_break_before: false
+    paragraph.space_after_pt: 0.0
+    paragraph.space_before_pt: 0.0
+    paragraph.widow_control: false
+    run.bold: false
+    run.character_spacing_pt: 0.0
+    run.color: auto
+    run.font_ascii: 黑体
+    run.font_complex_script: Courier New
+    run.font_east_asia: 黑体
+    run.font_hansi: 黑体
+    run.font_size_pt: 16.0
+    run.italic: false
+    run.strikethrough: false
+    run.underline: single
+    run.vertical_position: baseline
+  override_policy:
+    managed_direct_formatting: clear_conflicts
+    unmanaged_properties: preserve
+  dependencies: []
+  contract_digest: 556ea691eb399940fcc3143c33f3b94db644847c4cb3e7a5bf66e41ce889d63e
+  label: advisor.name.zh @ source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[5:22];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.name.zh
+  evidence_refs:
+  - type: template_slot_representative
+    slot_ref: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[5:22];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.name.zh
+    field_id: advisor.name.zh
+    locator:
+      type: content_control_tag
+      value: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[5:22];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.name.zh
+      story: document
+      part: word/document.xml
+      expected_match_count: 1
+- style_contract_id: style.slot.b7ee912380c03295acd6184e
+  application_scope: text
+  owned_properties:
+  - paragraph.alignment
+  - paragraph.first_line_indent_chars
+  - paragraph.line_spacing_pt
+  - paragraph.line_spacing_rule
+  - paragraph.page_break_before
+  - paragraph.space_after_pt
+  - paragraph.space_before_pt
+  - paragraph.widow_control
+  - run.bold
+  - run.character_spacing_pt
+  - run.color
+  - run.font_ascii
+  - run.font_complex_script
+  - run.font_east_asia
+  - run.font_hansi
+  - run.font_size_pt
+  - run.italic
+  - run.strikethrough
+  - run.underline
+  - run.vertical_position
+  effective_properties:
+    paragraph.alignment: both
+    paragraph.first_line_indent_chars: 4.0
+    paragraph.line_spacing_pt: 35.0
+    paragraph.line_spacing_rule: exact
+    paragraph.page_break_before: false
+    paragraph.space_after_pt: 0.0
+    paragraph.space_before_pt: 0.0
+    paragraph.widow_control: false
+    run.bold: false
+    run.character_spacing_pt: 0.0
+    run.color: auto
+    run.font_ascii: 黑体
+    run.font_complex_script: Courier New
+    run.font_east_asia: 黑体
+    run.font_hansi: 黑体
+    run.font_size_pt: 16.0
+    run.italic: false
+    run.strikethrough: false
+    run.underline: single
+    run.vertical_position: baseline
+  override_policy:
+    managed_direct_formatting: clear_conflicts
+    unmanaged_properties: preserve
+  dependencies: []
+  contract_digest: 5fa1a4bb55bd78aa70d1d93623d840920a253bc22c93bc179828b3fe41e69019
+  label: advisor.title @ source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[24:39];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.title
+  evidence_refs:
+  - type: template_slot_representative
+    slot_ref: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[24:39];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.title
+    field_id: advisor.title
+    locator:
+      type: content_control_tag
+      value: source_entry_id=source-entry-d872b2ae2002a1e964c64909;extent=text[24:39];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=advisor.title
+      story: document
+      part: word/document.xml
+      expected_match_count: 1
+- style_contract_id: style.slot.bd3433b9b9fc603424e77ebe
+  application_scope: text
+  owned_properties:
+  - paragraph.alignment
+  - paragraph.first_line_indent_chars
+  - paragraph.line_spacing_pt
+  - paragraph.line_spacing_rule
+  - paragraph.page_break_before
+  - paragraph.space_after_pt
+  - paragraph.space_before_pt
+  - paragraph.widow_control
+  - run.bold
+  - run.character_spacing_pt
+  - run.color
+  - run.font_ascii
+  - run.font_complex_script
+  - run.font_east_asia
+  - run.font_hansi
+  - run.font_size_pt
+  - run.italic
+  - run.strikethrough
+  - run.underline
+  - run.vertical_position
+  effective_properties:
+    paragraph.alignment: both
+    paragraph.first_line_indent_chars: 4.0
+    paragraph.line_spacing_pt: 35.0
+    paragraph.line_spacing_rule: exact
+    paragraph.page_break_before: false
+    paragraph.space_after_pt: 0.0
+    paragraph.space_before_pt: 0.0
+    paragraph.widow_control: false
+    run.bold: false
+    run.character_spacing_pt: 0.0
+    run.color: auto
+    run.font_ascii: 黑体
+    run.font_complex_script: Courier New
+    run.font_east_asia: 黑体
+    run.font_hansi: 黑体
+    run.font_size_pt: 16.0
+    run.italic: false
+    run.strikethrough: false
+    run.underline: single
+    run.vertical_position: baseline
+  override_policy:
+    managed_direct_formatting: clear_conflicts
+    unmanaged_properties: preserve
+  dependencies: []
+  contract_digest: d291cd1d6c25c5ea9f11f29add81787472140ab3937610483bfe486b8376913e
+  label: author.major @ source_entry_id=source-entry-2e1ed674c6c0699c1e42b033;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.major
+  evidence_refs:
+  - type: template_slot_representative
+    slot_ref: source_entry_id=source-entry-2e1ed674c6c0699c1e42b033;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.major
+    field_id: author.major
+    locator:
+      type: content_control_tag
+      value: source_entry_id=source-entry-2e1ed674c6c0699c1e42b033;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.major
+      story: document
+      part: word/document.xml
+      expected_match_count: 1
+- style_contract_id: style.slot.d92316a50eb14e26a912870a
+  application_scope: text
+  owned_properties:
+  - paragraph.alignment
+  - paragraph.first_line_indent_chars
+  - paragraph.line_spacing_pt
+  - paragraph.line_spacing_rule
+  - paragraph.page_break_before
+  - paragraph.space_after_pt
+  - paragraph.space_before_pt
+  - paragraph.widow_control
+  - run.bold
+  - run.character_spacing_pt
+  - run.color
+  - run.font_ascii
+  - run.font_complex_script
+  - run.font_east_asia
+  - run.font_hansi
+  - run.font_size_pt
+  - run.italic
+  - run.strikethrough
+  - run.underline
+  - run.vertical_position
+  effective_properties:
+    paragraph.alignment: both
+    paragraph.first_line_indent_chars: 4.0
+    paragraph.line_spacing_pt: 35.0
+    paragraph.line_spacing_rule: exact
+    paragraph.page_break_before: false
+    paragraph.space_after_pt: 0.0
+    paragraph.space_before_pt: 0.0
+    paragraph.widow_control: false
+    run.bold: false
+    run.character_spacing_pt: 0.0
+    run.color: auto
+    run.font_ascii: 黑体
+    run.font_complex_script: Courier New
+    run.font_east_asia: 黑体
+    run.font_hansi: 黑体
+    run.font_size_pt: 16.0
+    run.italic: false
+    run.strikethrough: false
+    run.underline: single
+    run.vertical_position: baseline
+  override_policy:
+    managed_direct_formatting: clear_conflicts
+    unmanaged_properties: preserve
+  dependencies: []
+  contract_digest: 23e11b4b92876c66301f8a4cd17943ab639bb9059f9b9982ad0b265fc18ce4a5
+  label: author.student_id @ source_entry_id=source-entry-78943236b57f45bdfd859c30;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.student_id
+  evidence_refs:
+  - type: template_slot_representative
+    slot_ref: source_entry_id=source-entry-78943236b57f45bdfd859c30;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.student_id
+    field_id: author.student_id
+    locator:
+      type: content_control_tag
+      value: source_entry_id=source-entry-78943236b57f45bdfd859c30;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.student_id
+      story: document
+      part: word/document.xml
+      expected_match_count: 1
+- style_contract_id: style.slot.f2d544963ee2b7c94e00d7bd
+  application_scope: text
+  owned_properties:
+  - paragraph.alignment
+  - paragraph.first_line_indent_chars
+  - paragraph.line_spacing_pt
+  - paragraph.line_spacing_rule
+  - paragraph.page_break_before
+  - paragraph.space_after_pt
+  - paragraph.space_before_pt
+  - paragraph.widow_control
+  - run.bold
+  - run.character_spacing_pt
+  - run.color
+  - run.font_ascii
+  - run.font_complex_script
+  - run.font_east_asia
+  - run.font_hansi
+  - run.font_size_pt
+  - run.italic
+  - run.strikethrough
+  - run.underline
+  - run.vertical_position
+  effective_properties:
+    paragraph.alignment: both
+    paragraph.first_line_indent_chars: 4.0
+    paragraph.line_spacing_pt: 35.0
+    paragraph.line_spacing_rule: exact
+    paragraph.page_break_before: false
+    paragraph.space_after_pt: 0.0
+    paragraph.space_before_pt: 0.0
+    paragraph.widow_control: false
+    run.bold: false
+    run.character_spacing_pt: 0.0
+    run.color: auto
+    run.font_ascii: 黑体
+    run.font_complex_script: Courier New
+    run.font_east_asia: 黑体
+    run.font_hansi: 黑体
+    run.font_size_pt: 16.0
+    run.italic: false
+    run.strikethrough: false
+    run.underline: single
+    run.vertical_position: baseline
+  override_policy:
+    managed_direct_formatting: clear_conflicts
+    unmanaged_properties: preserve
+  dependencies: []
+  contract_digest: 057f2b48c673498aabced1b74e1d0c15f814195819dd7b10b8cd9ffd17641c1f
+  label: author.department @ source_entry_id=source-entry-e5c6edc51bf9eec92e0a6c17;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.department
+  evidence_refs:
+  - type: template_slot_representative
+    slot_ref: source_entry_id=source-entry-e5c6edc51bf9eec92e0a6c17;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.department
+    field_id: author.department
+    locator:
+      type: content_control_tag
+      value: source_entry_id=source-entry-e5c6edc51bf9eec92e0a6c17;extent=text[7:43];source_snapshot_sha256=8b2e3b15d9d85ef81e4d1e84dae1764b6eca636c5992932b465299ce68bd8268;field_id=author.department
+      story: document
+      part: word/document.xml
+      expected_match_count: 1
+style_contract_set_digest: f417b2af1a1af5aaf0940f635dc1de93f4cab3b64971a4341f8e2002d69ea686
+review:
+  status: machine_checked_pending_human_signoff
+  reviewer: null
+  reviewed_at: null
+  conclusion: pending
+  blockers:
+  - 人工核对单一题目槽与下划线续行的长题名排版。
+  - 人工确认学校是否要求提交日期的日，以及原式占位填入年月时如何展示。
+  - 人工确认导师职称缺值处理及填值后与固定职称标签的间距。
+  prepared_by: Codex
